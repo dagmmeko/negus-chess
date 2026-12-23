@@ -4,15 +4,16 @@
   const rnd = s => { let a = s; return () => { a = (a * 16807 + 11) % 2147483647; return a / 2147483647; }; };
   const noise = (x, y) => Math.sin(x * 1.3 + Math.sin(y * .9) * 1.7) * .5 + Math.sin(y * 1.7 + Math.sin(x * 1.1 + 2) * 1.4) * .35 + Math.sin((x + y) * 3.1) * .15;
   const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // sunI, amb[2] and rim are kept low on purpose: cotton and ivory must never burn out to white
   const BOARDS = [
-    { id: 'lalibela', name: 'Lalibela', am: 'ላሊበላ', note: 'Rock-hewn church, late sun', light: '#dcbf98', dark: '#9c4733', frame: '#6d2a20', inkc: '#f6d79a', pat: ['#e8b04a', '#f4e6cb', '#2c7a57'], edge: '#5a2119',
-      sky: ['#3f78ad', '#f2c99a', '#e9a06a'], fog: '#dda27a', sun: '#ffdcae', sunI: 2.5, amb: ['#ffe9d2', '#a14a30', .75], sunP: [-7, 11, 5], ground: ['#a04a33', '#743124', '#bd7552'], dust: '#ffe2b0' },
-    { id: 'simien', name: 'Highland meadow', am: 'ዐደይ አበባ', note: 'Adey abeba after the rains', light: '#dccfa2', dark: '#4e7f45', frame: '#2d4a2b', inkc: '#ffe9a0', pat: ['#f2c230', '#f7efd6', '#c0392b'], edge: '#233a22',
-      sky: ['#3b8fd0', '#cfe8f2', '#eef2dd'], fog: '#c2dce2', sun: '#fff4d8', sunI: 2.4, amb: ['#e8f5ff', '#5a7a3a', .85], sunP: [6, 12, 6], ground: ['#5f9440', '#4a7a38', '#86a94c'], dust: '#fff3b0' },
-    { id: 'dallol', name: 'Dallol springs', am: 'ዳሎል', note: 'Salt, sulphur and hot pools', light: '#ddd3b4', dark: '#1f8f8a', frame: '#c98a1c', inkc: '#40240c', pat: ['#fff6d8', '#17706d', '#a83a1e'], edge: '#8a5a14',
-      sky: ['#79bcd0', '#f3ecca', '#f6dc9a'], fog: '#f1dfae', sun: '#fff3d0', sunI: 2.3, amb: ['#fffbe6', '#c79a2c', .85], sunP: [5, 12, -3], ground: ['#e5b832', '#d18f22', '#f0e4b0'], dust: '#ffffff' },
-    { id: 'gondar', name: 'Gondar by night', am: 'ጎንደር', note: 'Castle walls under the moon', light: '#b3a591', dark: '#4a4652', frame: '#2b2734', inkc: '#e9c878', pat: ['#c98b36', '#b3322a', '#e6dcc8'], edge: '#1c1924',
-      sky: ['#0b1030', '#26305c', '#5a4a70'], fog: '#232749', sun: '#b9c8ff', sunI: 1.5, amb: ['#8fa0dd', '#5a3a2a', .75], sunP: [-6, 12, 3], ground: ['#3a4a3c', '#2d3a34', '#54504a'], dust: '#ffb45a', night: true }
+    { id: 'lalibela', name: 'Lalibela', am: 'ላሊበላ', light: '#b99c74', dark: '#5c2a20', frame: '#3a1713', inkc: '#e2b866', pat: ['#b8812c', '#cdb98f', '#1f5a44'], edge: '#2a100d',
+      sky: ['#2f4f7d', '#c98d68', '#e0a36a'], fog: '#a8705a', sun: '#ffd9a8', sunI: 1.95, amb: ['#d3d8ec', '#8a5a44', .72], sunP: [-6, 9, 6], rim: ['#b4c4ff', .95], ground: ['#6e3a2c', '#4f281f', '#8a5640'], dust: '#ffd9a0' },
+    { id: 'simien', name: 'Meadow', am: 'ዐደይ አበባ', light: '#bfb183', dark: '#2f5436', frame: '#1c3323', inkc: '#e8c860', pat: ['#c49a26', '#cfc7a2', '#8f2d22'], edge: '#132318',
+      sky: ['#2b6ba6', '#a9c9d6', '#dfe3cc'], fog: '#9db9bd', sun: '#fff0cf', sunI: 1.75, amb: ['#d2e2f2', '#56704a', .68], sunP: [6, 9, 6], rim: ['#cfe4ff', .85], ground: ['#3f6431', '#2f4f29', '#64803a'], dust: '#fff0a8' },
+    { id: 'dallol', name: 'Dallol', am: 'ዳሎል', light: '#c2b68f', dark: '#17605f', frame: '#7a4a12', inkc: '#f1d58a', pat: ['#d9b45a', '#e4d8b0', '#174f4e'], edge: '#4a2c0c',
+      sky: ['#4f93ad', '#d9d2ae', '#e6c380'], fog: '#c9b27a', sun: '#ffeec8', sunI: 1.65, amb: ['#e2e8e4', '#94753a', .66], sunP: [5, 9, 5], rim: ['#d6f0ff', .8], ground: ['#b48a26', '#8f601a', '#c9bb86'], dust: '#fff8e0' },
+    { id: 'gondar', name: 'Gondar night', am: 'ጎንደር', light: '#9a8d7e', dark: '#262a4a', frame: '#17162a', inkc: '#d9ae58', pat: ['#a8762a', '#8a2420', '#c4b799'], edge: '#0e0d1a',
+      sky: ['#070b22', '#1a2348', '#43365c'], fog: '#171c36', sun: '#ffd3a0', sunI: 1.6, amb: ['#93a2de', '#5a4238', .72], sunP: [-5, 8, 6], rim: ['#8fa8ff', 1.25], ground: ['#26332a', '#1c2624', '#3a3834'], dust: '#ffb45a', night: true }
   ];
   const GEEZ = ['፩', '፪', '፫', '፬', '፭', '፮', '፯', '፰'];
 
@@ -37,7 +38,7 @@
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
       const lt = (x + y) % 2 === 0, X = M + x * S, Y = M + y * S; g.save(); g.beginPath(); g.rect(X, Y, S, S); g.clip(); g.fillStyle = lt ? B.light : B.dark; g.fillRect(X, Y, S, S); g.fillStyle = r() > .5 ? '#ffffff' : '#000000'; g.globalAlpha = r() * .07; g.fillRect(X, Y, S, S);
       for (let i = 0; i < 9; i++) { g.globalAlpha = .05 + r() * .1; g.strokeStyle = lt ? '#6b4326' : i % 3 ? '#ffffff' : '#000000'; g.lineWidth = .6 + r() * 2.4; let px = X + r() * S, py = Y + r() * S, an = r() * 7; g.beginPath(); g.moveTo(px, py); for (let j = 0; j < 9; j++) { an += (r() - .5) * 1.3; px += Math.cos(an) * 24; py += Math.sin(an) * 24; g.lineTo(px, py); } g.stroke(); }
-      g.globalAlpha = .28; g.fillStyle = '#fff'; g.fillRect(X, Y, S, 2.5); g.fillRect(X, Y, 2.5, S); g.fillStyle = '#000'; g.fillRect(X, Y + S - 3, S, 3); g.fillRect(X + S - 3, Y, 3, S); g.restore();
+      g.globalAlpha = lt ? .3 : .34; g.strokeStyle = lt ? B.dark : B.pat[0]; g.lineWidth = 2; g.strokeRect(X + 11, Y + 11, S - 22, S - 22); g.globalAlpha = .16; g.fillStyle = '#fff'; g.fillRect(X, Y, S, 2.5); g.fillRect(X, Y, 2.5, S); g.fillStyle = '#000'; g.fillRect(X, Y + S - 3, S, 3); g.fillRect(X + S - 3, Y, 3, S); g.restore();
     }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return { tex: t, size: W / S };
   }
@@ -70,7 +71,7 @@
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new T.Float32BufferAttribute(col, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(pos.filter((_, i) => i % 3 !== 1).map(q => q * .11), 2)); G.setIndex(idx); G.computeVertexNormals(); const gm = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: grain(B.id) })); gm.receiveShadow = true; grp.add(gm);
     const box = (x, y, z, w, h, d, t, ry = 0) => s.add(new T.BoxGeometry(w, h, d), t, [x, y + h / 2, z], [0, ry, 0]);
     if (B.id === 'lalibela') {
-      Object.assign(pal, { a: '#d08361', b: '#ab583f', w: '#3a1712', r: '#e8a982', t: '#3d6b3c', k: '#5b3a24' });
+      Object.assign(pal, { a: '#a5614a', b: '#83432f', w: '#1f0d0a', r: '#bd7d61', t: '#3d6b3c', k: '#5b3a24' });
       for (const q of [-1, 1]) { const z = q * 12.6, y = GY - .1; // cross-shaped church carved from rock
         for (const [w, d] of [[6.4, 2.4], [2.4, 6.4]]) { box(0, y, z, w + .7, .5, d + .7, 'b'); box(0, y + .5, z, w, 4.2, d, 'a'); for (const h of [1.6, 3]) box(0, y + h, z, w + .16, .14, d + .16, 'r'); box(0, y + 4.55, z, w + .24, .24, d + .24, 'r'); }
         for (const k of [1, .72, .44]) for (const [w, d] of [[6, 2], [2, 6]]) box(0, y + 4.79, z, w * k, .14 + (1 - k) * .5, d * k + (k < 1 ? -.1 : 0), k === .72 ? 'b' : 'r');
@@ -79,17 +80,17 @@
       for (let i = 0; i < 26; i++) { const a = r() * PI * 2, d = 15 + r() * 12, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 5 && Math.abs(z) < 19) continue; tree(x, z, .8 + r() * .7); }
     }
     if (B.id === 'simien') {
-      Object.assign(pal, { w: '#b98a5c', t: '#4c8040', k: '#5b3a24', s: '#c5a05c', s2: '#a37d42', dk: '#3b2417', gr: '#8c9488', l: '#7fae55', p: '#6f5a9a' });
+      Object.assign(pal, { w: '#8a6340', t: '#355f30', k: '#5b3a24', s: '#97773f', s2: '#7a5a2c', dk: '#3b2417', gr: '#8c9488', l: '#7fae55', p: '#6f5a9a' });
       for (const [x, z, k] of [[-8.5, -11, 1], [-4, -15, 1.25], [9, -13, 1.1], [8, 11.5, 1.1], [3, 15, 1.2], [-9.5, 12, 1]]) { const y = gy(x, z) - .1; s.add(new T.CylinderGeometry(1.5 * k, 1.5 * k, 1.6 * k, 22), 'w', [x, y + .8 * k, z]).add(new T.ConeGeometry(2.15 * k, 1.7 * k, 22), 's', [x, y + 2.4 * k, z]).add(new T.ConeGeometry(1.35 * k, 1.12 * k, 22), 's2', [x, y + 2.75 * k, z]).add(new T.SphereGeometry(.13, 8, 6), 'dk', [x, y + 3.32 * k, z]); const a = Math.atan2(-x, -z); s.add(new T.BoxGeometry(.6 * k, 1.15 * k, .1), 'dk', [x + Math.sin(a) * 1.48 * k, y + .58 * k, z + Math.cos(a) * 1.48 * k], [0, a, 0]); }
       for (let i = 0; i < 22; i++) { const a = r() * 7, d = 9 + r() * 12, x = Math.cos(a) * d, z = Math.sin(a) * d, y = gy(x, z), h = 1 + r() * 1.4; s.add(new T.CylinderGeometry(.09, .13, h, 7), 'k', [x, y + h / 2, z]); for (let j = 0; j < 9; j++) { const b = j / 9 * PI * 2; s.add(new T.ConeGeometry(.1, .75, 4), 'l', [x + Math.cos(b) * .26, y + h + .16, z + Math.sin(b) * .26], [Math.sin(b) * .95, 0, -Math.cos(b) * .95], [1, 1, .5]); } if (i % 3 === 0) s.add(new T.ConeGeometry(.13, 1.3, 8), 'p', [x, y + h + .7, z]); }
       for (let i = 0; i < 40; i++) { const a = r() * 7, d = 6.4 + r() * 14, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < 5.6) continue; low.add(new T.IcosahedronGeometry(.2 + r() * .4, 0), 'gr', [x, gy(x, z), z], [r() * 3, r() * 3, 0], [1, .7, 1]); }
       const pet = new Sculpt(); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; pet.add(new T.SphereGeometry(1, 6, 4), 'y', [Math.cos(a) * .058, .0, Math.sin(a) * .058], [0, -a, 0], [.05, .012, .024]); } pet.add(new T.SphereGeometry(.03, 7, 5), 'o', [0, .01, 0], [0, 0, 0], [1, .7, 1]).add(new T.CylinderGeometry(.006, .006, .24, 4), 'g', [0, -.12, 0]);
-      const N = 1500, im = new T.InstancedMesh(Sculpt.geometry(pet.mesh(), { y: '#ffcf1c', o: '#d9820f', g: '#3d7030' }), new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), N), m = new T.Object3D(); let n = 0;
+      const N = 1500, im = new T.InstancedMesh(Sculpt.geometry(pet.mesh(), { y: '#e2ab14', o: '#a85e0c', g: '#3d7030' }), new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), N), m = new T.Object3D(); let n = 0;
       while (n < N) { const a = r() * 7, d = 5 + Math.pow(r(), 1.4) * 17, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < 5.5) continue; m.position.set(x, gy(x, z) + .16 + r() * .08, z); m.rotation.set((r() - .5) * .8, r() * 6, (r() - .5) * .8); m.scale.setScalar(.8 + r() * 1.1); m.updateMatrix(); im.setMatrixAt(n++, m.matrix); } grp.add(im);
     }
     if (B.id === 'dallol') {
-      Object.assign(pal, { w: '#fbf6e2', y: '#f0c419', o: '#cf6a1a', g: '#b9d24a' });
-      const pm = ['#2fb8a2', '#58c9a0', '#9ed65a'].map(q => new T.MeshStandardMaterial({ color: new T.Color(q).convertSRGBToLinear(), roughness: .12, metalness: .1 }));
+      Object.assign(pal, { w: '#cfc6a4', y: '#c08f16', o: '#a04c16', g: '#8c9e3a' });
+      const pm = ['#1c7f74', '#3a9478', '#7ba243'].map(q => new T.MeshStandardMaterial({ color: new T.Color(q).convertSRGBToLinear(), roughness: .12, metalness: .1 }));
       for (let i = 0; i < 46; i++) { const a = r() * 7, d = 7.4 + r() * 20, x = Math.cos(a) * d, z = Math.sin(a) * d, k = .5 + r() * 1.5; if (Math.max(Math.abs(x), Math.abs(z)) < 6 + k * .7) continue; const y = gy(x, z) + .06; low.add(new T.TorusGeometry(k, .16, 6, 22), 'y', [x, y, z], [PI / 2, 0, r() * 3], [1, .8, 1]).add(new T.TorusGeometry(k + .2, .13, 6, 22), i & 1 ? 'w' : 'o', [x, y - .05, z], [PI / 2, 0, r() * 3], [1, .82, 1]); const p = new T.Mesh(new T.CircleGeometry(k, 24), pm[i % 3]); p.rotation.x = -PI / 2; p.position.set(x, y + .05, z); p.scale.y = .86; p.receiveShadow = true; grp.add(p); }
       for (let i = 0; i < 90; i++) { const a = r() * 7, d = 6.8 + r() * 21, x = Math.cos(a) * d, z = Math.sin(a) * d, h = .3 + r() * (d > 11 ? 2.4 : .9); if (Math.max(Math.abs(x), Math.abs(z)) < 6) continue; const y = gy(x, z); for (let j = 0; j < 4; j++) s.add(new T.ConeGeometry(h * (.42 - j * .05), h * (1 - j * .16), 9), ['y', 'w', 'o', 'g'][(i + j) % 4 === 3 ? 0 : (i + j) % 3], [x + (r() - .5) * h * .5, y + h * (.42 - j * .06), z + (r() - .5) * h * .5], [(r() - .5) * .15, r() * 3, (r() - .5) * .15]); }
     }
@@ -102,7 +103,7 @@
       for (let i = 0; i < 26; i++) { const a = r() * 7, d = 17 + r() * 12, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 15 && Math.abs(Math.abs(z) - 14) < 4) continue; tree(x, z, 1 + r()); }
       const fl = document.createElement('canvas'); fl.width = fl.height = 64; const g = fl.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff0c0'); q.addColorStop(.2, '#ffb04ae0'); q.addColorStop(1, '#ff6a0000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const ft = new T.CanvasTexture(fl);
       grp.flames = []; for (const x of [-6.1, 6.1]) for (const z of [-6.1, 6.1]) { s.add(new T.CylinderGeometry(.09, .14, 2.1, 10), 'k', [x, GY + 1.05, z]).add(new T.CylinderGeometry(.34, .16, .3, 14), 'c', [x, GY + 2.2, z]); const p = new T.Sprite(new T.SpriteMaterial({ map: ft, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); p.position.set(x, GY + 2.65, z); p.scale.set(1.7, 2, 1); grp.add(p); grp.flames.push(p); }
-      for (const z of [-7, 7]) { const l = new T.PointLight('#ff9a3c', 1.5, 22, 1.6); l.position.set(0, 3.4, z); grp.add(l); grp.flames.push(l); }
+      for (const z of [-7, 7]) { const l = new T.PointLight('#ff9a3c', .55, 22, 1.6); l.position.set(0, 3.4, z); grp.add(l); grp.flames.push(l); }
     }
     function tree(x, z, k) { const y = gy(x, z); s.add(new T.CylinderGeometry(.1 * k, .16 * k, 1.2 * k, 6), 'k', [x, y + .6 * k, z]); for (let i = 0; i < 3; i++) s.add(new T.ConeGeometry((.95 - i * .24) * k, 1.4 * k, 9), 't', [x, y + (1.5 + i * .75) * k, z], [0, i, 0]); }
     // tall scenery between the camera and the board melts away, so it never hides the game
