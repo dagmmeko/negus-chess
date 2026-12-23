@@ -106,9 +106,17 @@
     }
   }
 
-  // level 1..3
+  // Five levels. depth: how far it looks; noise: how rough its judgement is (100 = a pawn);
+  // blind: how often it forgets to check what you can take next; wild: how often it just plays anything.
+  const LEVELS = [null,
+    { name: 'Beginner', depth: 1, noise: 130, blind: .52, wild: .22, ms: 200 },
+    { name: 'Easy', depth: 1, noise: 80, blind: .2, wild: .06, ms: 250 },
+    { name: 'Medium', depth: 2, noise: 95, blind: .1, wild: .03, ms: 500 },
+    { name: 'Hard', depth: 2, noise: 35, blind: .02, wild: 0, ms: 900 },
+    { name: 'Master', depth: 20, noise: 0, blind: 0, wild: 0, ms: 1900 }];
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
   function think(fen, level, history) {
-    const g = new Chess(fen), end = Date.now() + [0, 250, 700, 1800][level], maxD = [0, 1, 3, 20][level];
+    const L = LEVELS[level], g = new Chess(fen), end = Date.now() + L.ms, maxD = L.depth;
     const tt = new Map(), hist = new Int32Array(128 * 128), rep = new Set(history || []);
     let nodes = 0, stop = false;
     const order = (ms, first) => { for (const m of ms) m.s = m === first || (first && m.f === first.f && m.to === first.to && m.pr === first.pr) ? 1e9 : m.cap ? 1e7 + VAL[Math.abs(m.cap)] * 10 - Math.abs(g.b[m.f]) : m.pr ? 9e6 + m.pr : hist[m.f * 128 + m.to]; return ms.sort((a, b) => b.s - a.s); };
@@ -134,15 +142,16 @@
       if (tt.size < 4e5) tt.set(k, { d, v: best, m: bm, x: best >= b ? 1 : best <= a0 ? -1 : 0 });
       return best;
     };
-    let ms = g.moves(); if (!ms.length) return null; let best = ms[0];
+    let ms = g.moves(); if (!ms.length) return null; let best = ms[0]; if (Math.random() < L.wild) { best = ms[Math.floor(Math.random() * ms.length)]; return { f: best.f, to: best.to, pr: best.pr && 5 }; }
+    const blind = Math.random() < L.blind;
     for (let d = 1; d <= maxD && !stop; d++) {
       let a = -1e6, bm = null; order(ms, best);
-      const noise = [0, 90, 12, 0][level], sc = [];
-      for (const m of ms) { g.make(m); let v = -ab(d - 1, -1e6, noise ? 1e6 : -a, 1); g.undo(); if (stop) break; v += (Math.random() - .5) * 2 * noise; sc.push(v); if (v > a) { a = v; bm = m; } }
+      const noise = L.noise;
+      for (const m of ms) { g.make(m); let v = blind ? -g.eval() : -ab(d - 1, -1e6, noise ? 1e6 : -a, 1); g.undo(); if (stop) break; if (noise) v += gauss() * noise; if (v > a) { a = v; bm = m; } }
       if (bm) best = bm; if (a > 9000) break;
     }
     return { f: best.f, to: best.to, pr: best.pr };
   }
-  root.Chess = Chess; root.think = think; root.sqName = sqName;
+  root.Chess = Chess; root.think = think; root.LEVELS = LEVELS; root.sqName = sqName;
   if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) root.onmessage = e => root.postMessage({ id: e.data.id, move: think(e.data.fen, e.data.level, e.data.hist) });
 })(typeof self !== 'undefined' ? self : globalThis);

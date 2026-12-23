@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Negus Chess</title>
-<meta name="claude:search" content="A 3D chess game with an Ethiopian theme. Play the computer at three levels or a friend on the same screen, choosing from three sculpted piece sets (emperors with clergy and lion-mane fighters, Simien animals, heritage objects) and four boards (Lalibela, highland meadow, Dallol, Gondar by night). Figures walk, run and fight with animated joints, and visitors can watch famous historic games replayed as battles,, krar and drum sound. Battle chess style board game.">
+<meta name="claude:search" content="A 3D chess game with an Ethiopian theme. Play the computer at five levels, from beginner to master, or a friend on the same screen, choosing from three sculpted piece sets (emperors with clergy and lion-mane fighters, Simien animals, heritage objects) and four boards (Lalibela, highland meadow, Dallol, Gondar by night). Figures walk, run and fight with animated joints, and visitors can watch famous historic games replayed as battles,, krar and drum sound. Battle chess style board game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@500;700;900&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap">
 <style>
@@ -31,7 +31,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{d
 .sets [aria-pressed=true]{background:var(--v3);box-shadow:0 0 0 2px var(--gold)}.bds [aria-pressed=true]{color:var(--ink)}.bds [aria-pressed=true] span{box-shadow:0 0 0 2px var(--gold)}
 .tabs{display:grid;grid-template-columns:1fr 1.6fr;flex:none}.tabs button{font:700 16px var(--d);color:var(--soft);background:#0d0e22}.tabs [aria-selected=true]{color:#f0c465;background:var(--v)}
 #watchP{align-content:start;grid-auto-rows:max-content;gap:8px;padding-bottom:calc(16px + var(--sb))}#watchP button{text-align:left;background:var(--v2);border-radius:3px;padding:11px 13px;display:grid;gap:3px}#watchP b{font:700 17px/1.2 var(--d);color:#f3e7cc}#watchP span{font:600 14px/1.3 var(--b);color:#dcb565}#watchP small{font:400 14px/1.35 var(--b);color:var(--soft)}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--v2);border-radius:3px}.seg button{padding:6px 2px;color:var(--soft)}.seg [aria-pressed=true]{background:var(--v3);color:var(--ink);box-shadow:inset 0 -3px var(--gold)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--v2);border-radius:3px}#opp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.seg button{padding:6px 2px;color:var(--soft)}.seg [aria-pressed=true]{background:var(--v3);color:var(--ink);box-shadow:inset 0 -3px var(--gold)}
 .go{display:flex;gap:8px;padding:10px 14px calc(14px + var(--sb))}.go button{flex:1;min-height:54px;background:var(--red);font:700 19px var(--d);border-radius:3px;box-shadow:inset 0 0 0 1.5px #e0a84a}.go .alt{background:var(--v3)}
 @media(min-width:900px) and (min-aspect-ratio:5/4){#menu{flex-direction:row}#menu header{background:none;text-align:left;padding:40px}#menu h1{font-size:64px}#sheet{margin:0;width:430px;max-height:none}#sheet .in{flex:1;align-content:center;gap:22px;padding:24px}.sets img{width:110px;height:110px}.bds span{height:52px}.go{padding:24px}}
 </style>
@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{d
 <section id="sheet"><div class="rim"></div><div class="tabs" role="tablist"><button id="tabP" role="tab" aria-selected="true">Play</button><button id="tabW" role="tab" aria-selected="false">Watch famous games</button></div><div class="in" id="playP">
 <div class="sets" id="sets" role="group" aria-label="Pieces"></div>
 <div class="bds" id="bds" role="group" aria-label="Board"></div>
-<div class="seg" id="opp" role="group" aria-label="Opponent"><button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button><button data-v="0">A friend</button></div>
+<div class="seg" id="opp" role="group" aria-label="Opponent"><button data-v="1">Beginner</button><button data-v="2">Easy</button><button data-v="3">Medium</button><button data-v="4">Hard</button><button data-v="5">Master</button><button data-v="0">A friend</button></div>
 <div class="seg" id="side" role="group" aria-label="You play"><button data-v="1">Play as Aksum</button><button data-v="-1">Play as Gondar</button></div>
 </div><div class="in" id="watchP" hidden></div><div class="go" id="goR"><button id="cont" class="alt" hidden>Continue</button><button id="start">New game</button></div></section>
 </main>
@@ -73,7 +73,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{d
 <div class="dlg" id="opt" hidden><div><div class="rim"></div><div class="p"><h2>Paused</h2>
 <button class="tg" id="tS">Sound effects</button><button class="tg" id="tM">Krar music</button><button class="tg" id="tG">Ge'ez numbers on board</button><button class="tg" id="tC">Full battle scenes</button><button class="tg" id="tB">Rank badges</button><button class="tg" id="tF">Turn board each move</button>
 <div class="c" style="margin-top:14px"><button id="oR">Back to the game</button><button id="oN" class="alt">Change pieces, board or opponent</button></div></div></div></div>
-<div class="dlg" id="end" hidden><div><div class="rim"></div><div class="p"><h2 id="eT"></h2><p id="eP"></p><div class="c"><button id="eN">Play again</button><button id="eM" class="alt">Change pieces or board</button><button id="eB" class="alt">Look at the board</button></div></div></div></div>
+<div class="dlg" id="end" hidden><div><div class="rim"></div><div class="p"><h2 id="eT"></h2><p id="eP"></p><div class="c"><button id="eN">Play again</button><button id="eL" class="alt" hidden></button><button id="eM" class="alt">Change pieces or board</button><button id="eB" class="alt">Look at the board</button></div></div></div></div>
 <div class="dlg" id="pro" hidden><div><div class="rim"></div><div class="p"><h2>Promote to</h2><div id="pc"></div></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

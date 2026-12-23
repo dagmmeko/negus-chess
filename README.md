@@ -1,6 +1,6 @@
 # Negus Chess · ንጉሥ ቼዝ
 
-A 3D chess game with an Ethiopian theme. Three piece sets, four boards, figures that walk, run and fight, eight famous games to watch, and generated krar and kebero sound. Play the computer at three levels, or a friend on the same screen.
+A 3D chess game with an Ethiopian theme. Three piece sets, four boards, figures that walk, run and fight, eight famous games to watch, and generated krar and kebero sound. Play the computer at five levels, or a friend on the same screen.
 
 Plain HTML and JavaScript with no build step. Three.js r128 loads from cdnjs and the fonts from Google Fonts.
 

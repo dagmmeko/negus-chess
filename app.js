@@ -3,9 +3,10 @@ const $ = i => document.getElementById(i), PI = Math.PI, still = matchMedia('(pr
 const NAMES = { adwa: ['', 'Fighter', 'Horseman', 'Priest', 'Castle', 'Empress', 'Emperor'], simien: ['', 'Gelada', 'Walia ibex', 'Wolf', 'Elephant', 'Lammergeier', 'Lion'], heritage: ['', 'Jebena', 'Festival horse', 'Lalibela cross', 'Aksum stele', 'Mesob', 'Crown'] };
 const VN = { p: 'Shotel fighter', p1: 'Spearman', p2: 'Swordsman', b: 'Priest', b1: 'Sheikh' };
 const ROLE = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], AM = ['', 'ወታደር', 'ፈረስ', 'ጳጳስ', 'ግንብ', 'ንግሥት', 'ንጉሥ'], KEY = 'negus-chess-1';
-const cfg = { set: 'adwa', board: 'lalibela', level: 2, side: 1, sound: true, music: true, geez: true, flip: true, cine: true, marks: true };
+const cfg = { set: 'adwa', board: 'lalibela', level: 2, side: 1, sound: true, music: true, geez: true, flip: true, cine: true, marks: true, five: 1 };
 let saved = [], playing = false;
-const load = d => { if (d && d.cfg) { Object.assign(cfg, d.cfg); if (!SETS.some(s => s.id === cfg.set)) cfg.set = 'adwa'; if (!BOARDS.some(b => b.id === cfg.board)) cfg.board = 'lalibela'; saved = Array.isArray(d.moves) ? d.moves : []; return d; } };
+const load = d => { if (d && d.cfg) { Object.assign(cfg, d.cfg); if (!d.cfg.five) { cfg.level = [0, 1, 2, 4][cfg.level] || 0; } cfg.five = 1; if (!(cfg.level >= 0 && cfg.level <= 5)) cfg.level = 2; // games saved before there were five levels
+  if (!SETS.some(s => s.id === cfg.set)) cfg.set = 'adwa'; if (!BOARDS.some(b => b.id === cfg.board)) cfg.board = 'lalibela'; saved = Array.isArray(d.moves) ? d.moves : []; return d; } };
 try { load(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
 const state = () => ({ cfg, moves: saved, playing }), save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} };
 
@@ -173,7 +174,7 @@ const GL = ['', '♟', '♞', '♝', '♜', '♛', '♚'], VV = [0, 1, 3, 3, 5, 
 let watch = null, rate = 1, paused = false; const SPEED = [1, 2, 4, .5];
 function hud() {
   const n = { 1: [0, 8, 2, 2, 2, 1], '-1': [0, 8, 2, 2, 2, 1] }, mat = { 1: 0, '-1': 0 }; for (let s = 0; s < 120; s++) if (!(s & 0x88) && G.b[s]) { const p = G.b[s], a = Math.abs(p), t = Math.sign(p); mat[t] += VV[a]; if (a < 6) n[t][a]--; }
-  for (const t of [1, -1]) { const e = $('p' + t), d = mat[t] - mat[-t]; let h = ''; for (let a = 5; a > 0; a--) h += (GL[a] + '\uFE0E').repeat(Math.max(0, n[-t][a])); e.querySelector('.cap').innerHTML = h + (d > 0 ? `<em>+${d}</em>` : ''); e.classList.toggle('on', G.t === t && !over); const im = e.querySelector('img'), u = thumb(cfg.set, 6 * t, 0, 1); if (im.src !== u) im.src = u; e.querySelector('b').textContent = watch ? (t > 0 ? watch.g.w : watch.g.b) : side(t); e.querySelector('small').textContent = watch ? (t > 0 ? 'White' : 'Black') : cfg.level ? (t === cfg.side ? 'You' : ['', 'Easy', 'Medium', 'Hard'][cfg.level]) : ''; }
+  for (const t of [1, -1]) { const e = $('p' + t), d = mat[t] - mat[-t]; let h = ''; for (let a = 5; a > 0; a--) h += (GL[a] + '\uFE0E').repeat(Math.max(0, n[-t][a])); e.querySelector('.cap').innerHTML = h + (d > 0 ? `<em>+${d}</em>` : ''); e.classList.toggle('on', G.t === t && !over); const im = e.querySelector('img'), u = thumb(cfg.set, 6 * t, 0, 1); if (im.src !== u) im.src = u; e.querySelector('b').textContent = watch ? (t > 0 ? watch.g.w : watch.g.b) : side(t); e.querySelector('small').textContent = watch ? (t > 0 ? 'White' : 'Black') : cfg.level ? (t === cfg.side ? 'You' : LEVELS[cfg.level].name) : ''; }
   $('ml').innerHTML = sans.map((s, i) => (i & 1 ? '' : `<span><i>${i / 2 + 1}.</i>`) + ' ' + s + (i & 1 || i === sans.length - 1 ? '</span>' : '')).join('') || '<span><i>Tap a piece to start. Drag to look around.</i></span>'; $('ml').scrollLeft = sans.length ? 1e6 : 0;
   $('bar').hidden = !!watch; $('wbar').hidden = !watch; if (watch) { $('wP').querySelector('path').setAttribute('d', paused ? 'M7 4l13 8-13 8z' : 'M8 5v14M16 5v14'); $('wP').lastElementChild.textContent = paused ? 'Play' : 'Pause'; $('wB').disabled = !hist.length; $('wF').disabled = hist.length >= watch.m.length; $('wS').firstElementChild.textContent = rate + '×'; $('prog').style.width = hist.length / watch.m.length * 100 + '%'; } $('prog').parentNode.hidden = !watch; $('bU').disabled = !hist.length; $('bV').lastElementChild.textContent = view.top ? 'Figures' : 'Top view'; $('bS').lastElementChild.textContent = cfg.sound ? 'Sound' : 'Muted';
 }
@@ -193,7 +194,7 @@ async function next(quiet) {
   if (watch) return watchNext(quiet);
   for (const t of [1, -1]) { const k = P[G.kings[t]]; if (k) key(k, 260, G.t === t && G.inCheck() ? Rig.guard(k) : {}); }
   const r = result(), g = gen; if (r) { over = true; hud(); mark(); saved = []; save(); say(r[0] === 'mate' ? 'Checkmate' : r[0]); if (r[1]) await finish(r[1]); if (g !== gen) return;
-    const win = r[1] && (!cfg.level || r[1] === cfg.side); if (!quiet) Sound.end(win); await tween(700, () => {}); if (g !== gen) return; $('eT').textContent = r[1] ? (cfg.level ? (win ? 'You win' : 'You lost') : side(r[1]) + ' wins') : r[0]; $('eP').textContent = r[1] ? `Checkmate in ${Math.ceil(sans.length / 2)} moves.` + (cfg.level && !win ? ' Undo from the board to try another line.' : '') : r[2]; $('end').hidden = false; return; }
+    const win = r[1] && (!cfg.level || r[1] === cfg.side); if (!quiet) Sound.end(win); await tween(700, () => {}); if (g !== gen) return; $('eT').textContent = r[1] ? (cfg.level ? (win ? 'You win' : 'You lost') : side(r[1]) + ' wins') : r[0]; $('eP').textContent = r[1] ? `Checkmate in ${Math.ceil(sans.length / 2)} moves.` + (cfg.level && !win ? ' Undo from the board to try another line.' : '') : r[2]; const to = watch || !cfg.level || !r[1] ? 0 : win ? Math.min(5, cfg.level + 1) : Math.max(1, cfg.level - 1); $('eL').hidden = !to || to === cfg.level; if (to) { $('eL').textContent = (win ? 'Step up to ' : 'Try ') + LEVELS[to].name; $('eL').onclick = () => { cfg.level = to; begin(); }; } $('end').hidden = false; return; }
   if (G.inCheck() && !quiet) Sound.check(); status(); legal = human() ? G.moves() : []; movers.clear(); for (const m of legal) movers.add(P[m.f]); hud();
   if (!cfg.level && cfg.flip && playing) swing(G.t); if (!human()) ai();
 }
@@ -203,7 +204,7 @@ function beginWatch(id) {
 }
 async function watchNext() {
   const g = gen, i = hist.length, w = watch, note = w.g.notes[i]; busy = false; hud(); if (note) say(note);
-  if (i >= w.m.length) { over = true; hud(); const r = w.g.res, name = r > 0 ? w.g.w : w.g.b, mate = !G.moves().length; await finish(r); if (g !== gen) return; Sound.end(true); await tween(1500, () => {}); if (g !== gen) return; $('eT').textContent = name + (name.includes('&') ? ' win' : ' wins'); $('eP').textContent = `${w.g.title}, ${w.g.place}. ${mate ? 'Checkmate' : 'Resignation'} on move ${Math.ceil(i / 2)}.`; $('eN').textContent = 'Watch again'; $('eM').textContent = 'More games'; $('end').hidden = false; return; }
+  if (i >= w.m.length) { over = true; hud(); const r = w.g.res, name = r > 0 ? w.g.w : w.g.b, mate = !G.moves().length; await finish(r); if (g !== gen) return; Sound.end(true); await tween(1500, () => {}); if (g !== gen) return; $('eT').textContent = name + (name.includes('&') ? ' win' : ' wins'); $('eP').textContent = `${w.g.title}, ${w.g.place}. ${mate ? 'Checkmate' : 'Resignation'} on move ${Math.ceil(i / 2)}.`; $('eL').hidden = true; $('eN').textContent = 'Watch again'; $('eM').textContent = 'More games'; $('end').hidden = false; return; }
   if (G.inCheck()) Sound.check(); if (paused) return; await tween(note ? 1900 : 420, () => {}); if (g !== gen || paused || watch !== w) return; const [f, to, pr] = w.m[i]; play(G.moves().find(x => x.f === f && x.to === to && x.pr === pr));
 }
 function watchTo(n, go) { n = Math.max(0, Math.min(watch.m.length, n)); $('end').hidden = true; reset(watch.m.slice(0, n)); hud(); say(watch.g.notes[n] || `Move ${Math.ceil(n / 2)}`); if (go && n < watch.m.length) { const [f, to, pr] = watch.m[n]; play(G.moves().find(x => x.f === f && x.to === to && x.pr === pr)); } else if (!paused) watchNext(); }
@@ -212,7 +213,7 @@ try { W = new Worker('engine.js'); W.onmessage = e => { const f = wait[e.data.id
 async function ai() {
   busy = true; const g = gen, fen = G.fen(), t0 = performance.now(), h = keys.slice(0, -1); let m = null;
   if (W) m = await new Promise(r => { const id = ++job; wait[id] = r; W.postMessage({ id, fen, level: cfg.level, hist: h }); });
-  if (g !== gen) return; if (!m) { await new Promise(r => setTimeout(r, 60)); if (g !== gen) return; m = think(fen, Math.min(cfg.level, 2), h); }
+  if (g !== gen) return; if (!m) { await new Promise(r => setTimeout(r, 60)); if (g !== gen) return; m = think(fen, Math.min(cfg.level, 4), h); }
   const d = 450 - (performance.now() - t0); if (d > 0) await new Promise(r => setTimeout(r, d)); if (g !== gen || !playing) return; const q = G.moves().find(x => x.f === m.f && x.to === m.to && x.pr === m.pr); if (q) play(q);
 }
 function reset(moves) {
