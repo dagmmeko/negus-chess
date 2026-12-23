@@ -23,6 +23,7 @@ On Vercel, import the repository with the framework preset set to "Other" and no
 - `engine.js`: chess rules and computer player
 - `sculpt.js`: turns simple shapes into smooth meshes
 - `pieces.js`: the three piece sets and their joints
+- `medals.js`: the cut-out emblems that replace the figures in top view
 - `rigs.js`: walking, running, idle motion and fights
 - `games.js`: famous games to watch, each at its own link such as `#immortal`
 - `boards.js`: board artwork and scenery

@@ -82,21 +82,22 @@ const X = s => (s & 7) - 3.5, Z = s => 3.5 - (s >> 4), home = p => p > 0 ? PI : 
 const ringM = c => { const k = document.createElement('canvas'); k.width = k.height = 128; const g = k.getContext('2d'), q = g.createRadialGradient(64, 64, 30, 64, 64, 64); q.addColorStop(0, '#000a'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke(); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(k), transparent: true, depthWrite: false, toneMapped: false }); };
 const ringMs = { 1: ringM('#ffe9b8'), '-1': ringM('#e0392b') }, blobG = new THREE.PlaneGeometry(.98, .98).rotateX(-PI / 2);
 // rank badges float above everything but pawns
-const badge = {}; function badgeM(p) { return badge[p] || (badge[p] = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fillStyle = p > 0 ? '#f3e7cc' : '#2a1016'; g.fill(); g.lineWidth = 6; g.strokeStyle = p > 0 ? '#c98f22' : '#e0392b'; g.stroke(); g.fillStyle = p > 0 ? '#2a1016' : '#f3e7cc'; g.font = '62px "Noto Sans Symbols2","Segoe UI Symbol","DejaVu Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['', '', '♞', '♝', '♜', '♛', '♚'][Math.abs(p)] + '\uFE0E', 48, 51); return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, transparent: true, toneMapped: false, fog: false }); })()); }
+const badge = {}, badgeM = (p, alt) => badge[p + (alt ? 'm' : '')] || (badge[p + (alt ? 'm' : '')] = new THREE.SpriteMaterial({ map: Medal.texOf(p, alt), depthWrite: false, transparent: true, toneMapped: false, fog: false }));
 const SIZE = [0, .88, 1.03, 1, 1.02, 1.06, 1.14]; // pawns stand small, the king towers
 function figure(p, v) {
   const o = Rig.actor(geo(cfg.set, p, v), pmat), bl = new THREE.Mesh(blobG, ringMs[Math.sign(p)]); bl.position.y = .004; bl.renderOrder = 2; o.add(bl); o.p = p; o.ring = bl; o.castShadow = o.receiveShadow = true; o.scale.setScalar(SIZE[Math.abs(p)]);
-  if (Math.abs(p) > 1) { const s = new THREE.Sprite(badgeM(p)); s.scale.setScalar(.26); s.position.y = o.top + .2; s.renderOrder = 5; o.add(s); o.badge = s; } return o;
+  const alt = cfg.set === 'adwa' && kind('adwa', p, v) === 'b1'; if (Math.abs(p) > 1) { const s = new THREE.Sprite(badgeM(p, alt)); s.scale.setScalar(.5); s.position.y = o.top + .22; s.renderOrder = 5; o.add(s); o.badge = s; }
+  o.medal = Medal.medal(p, alt); o.medal.scale.setScalar(1 / o.scale.x); o.add(o.medal); return o;
 }
 function put(s, p) { const o = figure(p, vr[s]); o.position.set(X(s), 0, Z(s)); o.rotation.y = home(p); ply.add(o); P[s] = o; return o; }
 function sync() { ply.children.forEach(Rig.free); ply.clear(); P = {}; for (let s = 0; s < 120; s++) if (!(s & 0x88) && G.b[s]) put(s, G.b[s]); shadows(); }
 
 const mk = (g, c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, toneMapped: false });
-const mSq = new THREE.PlaneGeometry(.96, .96), mDot = new THREE.CircleGeometry(.15, 24), mRing = new THREE.RingGeometry(.39, .48, 40), MM = { last: mk(0, '#f0b429', .34), sel: mk(0, '#ffd34d', .6), dot: mk(0, '#1fa66a', .85), cap: mk(0, '#e02f1f', .85), chk: mk(0, '#e02f1f', .55) };
+const mSq = new THREE.PlaneGeometry(.96, .96), mDot = new THREE.CircleGeometry(.15, 24), mRing = new THREE.RingGeometry(.39, .48, 40), MM = { last: mk(0, '#f0b429', .34), sel: mk(0, '#ffd34d', .6), dot: mk(0, '#1fa66a', .85), cap: mk(0, '#e02f1f', .85), capSq: mk(0, '#ff3a22', .5), chk: mk(0, '#e02f1f', .55) };
 function mark() {
   marks.clear(); const add = (g, m, s, y) => { const o = new THREE.Mesh(g, m); o.rotation.x = -PI / 2; o.position.set(X(s), y, Z(s)); o.renderOrder = 1; marks.add(o); };
   if (last) { add(mSq, MM.last, last.f, .006); add(mSq, MM.last, last.to, .006); } if (playing && G.inCheck()) add(mSq, MM.chk, G.kings[G.t], .008);
-  if (sel >= 0) { add(mSq, MM.sel, sel, .009); const seen = {}; for (const m of legal) if (m.f === sel && !seen[m.to]) { seen[m.to] = 1; m.cap ? add(mRing, MM.cap, m.to, .012) : add(mDot, MM.dot, m.to, .012); } }
+  if (sel >= 0) { add(mSq, MM.sel, sel, .009); const seen = {}; for (const m of legal) if (m.f === sel && !seen[m.to]) { seen[m.to] = 1; if (m.cap) { add(mSq, MM.capSq, m.to, .01); add(mRing, MM.cap, m.to, .012); } else add(mDot, MM.dot, m.to, .012); } }
 }
 
 const turnTo = (o, a, ms) => { const f = o.rotation.y; let d = (a - f) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return Math.abs(d) < .05 ? null : tween(ms, k => { o.rotation.y = f + d * k; }); };
@@ -153,7 +154,7 @@ async function fight(o, v, tx, tz, g) {
 }
 async function show(m, mover) {
   const g = gen, o = P[m.f], knight = Math.abs(o.p) === 2, vs = m.fl === 2 ? (m.f & 0x70) | (m.to & 7) : m.to, vic = m.cap ? P[vs] : null, x1 = X(m.to), z1 = Z(m.to), dx = x1 - o.position.x, dz = z1 - o.position.z;
-  if (vic && cfg.cine && !still && !view.top) { const q = vic.position, r = o.position, D = Math.hypot(q.x - r.x, q.z - r.z), far = o.rig.atk === 'cannon', k = far ? 1 : Math.min(1, .9 / D); frame({ x: q.x + (r.x - q.x) * k, z: q.z + (r.z - q.z) * k }, q, far ? Math.max(1.35, D * .56 + .7) : 1.08); }
+  fx.who = [o, vic]; if (vic && cfg.cine && !still) { const q = vic.position, r = o.position, D = Math.hypot(q.x - r.x, q.z - r.z), far = o.rig.atk === 'cannon', k = far ? 1 : Math.min(1, .9 / D); frame({ x: q.x + (r.x - q.x) * k, z: q.z + (r.z - q.z) * k }, q, far ? Math.max(1.35, D * .56 + .7) : 1.08); }
   key(o, 160, {}); delete P[m.f]; if (o.badge) o.badge.visible = false; await turnTo(o, Math.atan2(vic ? vic.position.x - o.position.x : dx, vic ? vic.position.z - o.position.z : dz), 190); if (g !== gen) return;
   if (vic) { delete P[vs]; await fight(o, vic, x1, z1, g); if (g !== gen) return; fx.go = 0; await turnTo(o, Math.atan2(x1 - o.position.x, z1 - o.position.z), 120); await travel(o, x1, z1); }
   else await travel(o, x1, z1, { leap: knight ? .95 : 0 });
@@ -174,7 +175,7 @@ function hud() {
   const n = { 1: [0, 8, 2, 2, 2, 1], '-1': [0, 8, 2, 2, 2, 1] }, mat = { 1: 0, '-1': 0 }; for (let s = 0; s < 120; s++) if (!(s & 0x88) && G.b[s]) { const p = G.b[s], a = Math.abs(p), t = Math.sign(p); mat[t] += VV[a]; if (a < 6) n[t][a]--; }
   for (const t of [1, -1]) { const e = $('p' + t), d = mat[t] - mat[-t]; let h = ''; for (let a = 5; a > 0; a--) h += (GL[a] + '\uFE0E').repeat(Math.max(0, n[-t][a])); e.querySelector('.cap').innerHTML = h + (d > 0 ? `<em>+${d}</em>` : ''); e.classList.toggle('on', G.t === t && !over); const im = e.querySelector('img'), u = thumb(cfg.set, 6 * t, 0, 1); if (im.src !== u) im.src = u; e.querySelector('b').textContent = watch ? (t > 0 ? watch.g.w : watch.g.b) : side(t); e.querySelector('small').textContent = watch ? (t > 0 ? 'White' : 'Black') : cfg.level ? (t === cfg.side ? 'You' : ['', 'Easy', 'Medium', 'Hard'][cfg.level]) : ''; }
   $('ml').innerHTML = sans.map((s, i) => (i & 1 ? '' : `<span><i>${i / 2 + 1}.</i>`) + ' ' + s + (i & 1 || i === sans.length - 1 ? '</span>' : '')).join('') || '<span><i>Tap a piece to start. Drag to look around.</i></span>'; $('ml').scrollLeft = sans.length ? 1e6 : 0;
-  $('bar').hidden = !!watch; $('wbar').hidden = !watch; if (watch) { $('wP').querySelector('path').setAttribute('d', paused ? 'M7 4l13 8-13 8z' : 'M8 5v14M16 5v14'); $('wP').lastElementChild.textContent = paused ? 'Play' : 'Pause'; $('wB').disabled = !hist.length; $('wF').disabled = hist.length >= watch.m.length; $('wS').firstElementChild.textContent = rate + '×'; $('prog').style.width = hist.length / watch.m.length * 100 + '%'; } $('prog').parentNode.hidden = !watch; $('bU').disabled = !hist.length; $('bS').lastElementChild.textContent = cfg.sound ? 'Sound' : 'Muted';
+  $('bar').hidden = !!watch; $('wbar').hidden = !watch; if (watch) { $('wP').querySelector('path').setAttribute('d', paused ? 'M7 4l13 8-13 8z' : 'M8 5v14M16 5v14'); $('wP').lastElementChild.textContent = paused ? 'Play' : 'Pause'; $('wB').disabled = !hist.length; $('wF').disabled = hist.length >= watch.m.length; $('wS').firstElementChild.textContent = rate + '×'; $('prog').style.width = hist.length / watch.m.length * 100 + '%'; } $('prog').parentNode.hidden = !watch; $('bU').disabled = !hist.length; $('bV').lastElementChild.textContent = view.top ? 'Figures' : 'Top view'; $('bS').lastElementChild.textContent = cfg.sound ? 'Sound' : 'Muted';
 }
 const keys = []; // positions so far, for repetition
 async function play(m) {
@@ -187,13 +188,13 @@ function result() {
   if (G.bare()) return ['Draw', 0, 'Too few pieces are left to give checkmate.']; if (G.h >= 100) return ['Draw', 0, 'Fifty moves without a capture or pawn move.'];
   const k = keys[keys.length - 1]; if (k && keys.filter(q => q === k).length >= 3) return ['Draw', 0, 'The same position came up three times.'];
 }
-async function finish(w) { const k = P[G.kings[-w]]; if (!k) return; if (cfg.cine && !still && !view.top) { frame({ x: k.position.x, z: k.position.z + w * .5 }, k.position, 1.6); } k.dead = 1; k.ring.visible = false; if (k.badge) k.badge.visible = false; standOn(k, 0); const F = Rig.flinch(k); await key(k, 260, F); await key(k, 700, { ...F, root: kindOf(k) === 'human' ? [-1.5, .2, 0, .07, -.06] : [-.1, 0, 1.42, .12, 0] }, t => t * t); Sound.thud(); emit(k.position, B.dust, 20, { v: 1.2, up: .6, life: .7 }); await tween(420, () => {}); fx.go = 0; cheer(w); }
+async function finish(w) { const k = P[G.kings[-w]]; if (!k) return; fx.who = [k]; if (cfg.cine && !still) { frame({ x: k.position.x, z: k.position.z + w * .5 }, k.position, 1.6); } k.dead = 1; k.ring.visible = false; if (k.badge) k.badge.visible = false; standOn(k, 0); const F = Rig.flinch(k); await key(k, 260, F); await key(k, 700, { ...F, root: kindOf(k) === 'human' ? [-1.5, .2, 0, .07, -.06] : [-.1, 0, 1.42, .12, 0] }, t => t * t); Sound.thud(); emit(k.position, B.dust, 20, { v: 1.2, up: .6, life: .7 }); await tween(420, () => {}); fx.go = 0; cheer(w); }
 async function next(quiet) {
   if (watch) return watchNext(quiet);
   for (const t of [1, -1]) { const k = P[G.kings[t]]; if (k) key(k, 260, G.t === t && G.inCheck() ? Rig.guard(k) : {}); }
   const r = result(), g = gen; if (r) { over = true; hud(); mark(); saved = []; save(); say(r[0] === 'mate' ? 'Checkmate' : r[0]); if (r[1]) await finish(r[1]); if (g !== gen) return;
     const win = r[1] && (!cfg.level || r[1] === cfg.side); if (!quiet) Sound.end(win); await tween(700, () => {}); if (g !== gen) return; $('eT').textContent = r[1] ? (cfg.level ? (win ? 'You win' : 'You lost') : side(r[1]) + ' wins') : r[0]; $('eP').textContent = r[1] ? `Checkmate in ${Math.ceil(sans.length / 2)} moves.` + (cfg.level && !win ? ' Undo from the board to try another line.' : '') : r[2]; $('end').hidden = false; return; }
-  if (G.inCheck() && !quiet) Sound.check(); status(); legal = human() ? G.moves() : []; hud();
+  if (G.inCheck() && !quiet) Sound.check(); status(); legal = human() ? G.moves() : []; movers.clear(); for (const m of legal) movers.add(P[m.f]); hud();
   if (!cfg.level && cfg.flip && playing) swing(G.t); if (!human()) ai();
 }
 function beginWatch(id) {
@@ -238,9 +239,9 @@ function aim(dt, t) {
   const m = !$('menu').hidden, q = 1 - Math.exp(-dt * 3); hero.visible = m; ply.visible = marks.visible = !m;
   if (m) { if (!still && !ptr.size) spin += dt; view.az += ((Math.sin(spin * .32) * .42 + turn) - view.az) * q; view.el += (.2 - view.el) * q; }
   fx.k += ((fx.go ? 1 : 0) - fx.k) * (1 - Math.exp(-dt * (fx.go ? 5 : 3.2)));
-  const wide = cam.aspect >= 1.25 && innerWidth >= 900, tall = innerHeight - ($('sheet').offsetHeight || 0), k = fx.k, el = view.el - k * Math.max(0, view.el - .36), az = view.az + k * fx.az;
+  const wide = cam.aspect >= 1.25 && innerWidth >= 900, tall = innerHeight - ($('sheet').offsetHeight || 0), k = fx.k, el = view.el - k * Math.max(0, view.el - .36), az = view.az + k * fx.az; lookEl = m ? 0 : el;
   const v = Math.tan(cam.fov * PI / 360), fitH = wide ? innerHeight : tall, dm = Math.max(1.02 / v / (fitH * .76 / innerHeight), 1.6 / (v * cam.aspect) / (wide ? .62 : 1)) + .8;
-  const d0 = view.base * view.zoom * (view.top ? .96 : 1), d = m ? dm : d0 + (Math.max(fx.w / (v * cam.aspect), 1.25 / v) - d0) * k, c = Math.cos(el), s = Math.sin(el);
+  const d0 = view.base * view.zoom * (view.top ? .9 : 1), d = m ? dm : d0 + (Math.max(fx.w / (v * cam.aspect), 1.25 / v) - d0) * k, c = Math.cos(el), s = Math.sin(el);
   const sx = shake * (Math.random() - .5), sy = shake * (Math.random() - .5); shake *= Math.exp(-dt * 7);
   const tx = m ? 0 : fx.x * k, ty = m ? .72 : .1 + k * .4, tz = m ? 0 : fx.z * k;
   cam.position.set(tx + Math.sin(az) * c * d + sx, Math.max(.4, ty + s * d + sy), tz + Math.cos(az) * c * d); cam.up.set(0, 1, 0); cam.lookAt(tx + sx * .5, ty, tz);
@@ -265,7 +266,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); 
 const ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitv = new THREE.Vector3();
 function pick(x, y) {
   if (!playing || busy || over || !human()) return; ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); let ps = -1; if (ray.ray.intersectPlane(flat, hitv)) { const f = Math.floor(hitv.x + 4), r = Math.floor(4 - hitv.z); if (f >= 0 && f < 8 && r >= 0 && r < 8) ps = r * 16 + f; }
-  const can = s => legal.filter(m => m.f === sel && m.to === s), A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), C1 = new THREE.Vector3(); let hs = -1, hd = 1e9; for (const s in P) { const o = P[s]; A1.set(o.position.x, .12, o.position.z); B1.set(o.position.x, o.top * o.scale.x - .1, o.position.z); if (ray.ray.distanceSqToSegment(A1, B1, C1) < .075) { const d = C1.distanceTo(cam.position); if (d < hd) { hd = d; hs = +s; } } }
+  const can = s => legal.filter(m => m.f === sel && m.to === s), A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), C1 = new THREE.Vector3(); let hs = -1, hd = 1e9; if (lookEl < 1.1) for (const s in P) { const o = P[s]; A1.set(o.position.x, .12, o.position.z); B1.set(o.position.x, o.top * o.scale.x - .1, o.position.z); if (ray.ray.distanceSqToSegment(A1, B1, C1) < .075) { const d = C1.distanceTo(cam.position); if (d < hd) { hd = d; hs = +s; } } }
   let to = sel >= 0 ? (can(ps).length ? ps : can(hs).length ? hs : -1) : -1; if (to >= 0) { const ms = can(to); return ms.length > 1 ? promote(ms) : play(ms[0]); }
   const own = s => s >= 0 && G.b[s] * G.t > 0, go = s => own(s) && legal.some(m => m.f === s), s = go(hs) ? hs : go(ps) ? ps : own(hs) ? hs : own(ps) ? ps : -1; // a tall piece in front never blocks one that can move
   if (sel >= 0 && P[sel]) key(P[sel], 200, {}); if (s < 0 || s === sel) { sel = -1; mark(); return; }
@@ -294,17 +295,31 @@ $('wB').onclick = () => { paused = true; watchTo(hist.length - 1); }; $('wP').on
 const tab = v => { $('playP').hidden = v; $('watchP').hidden = !v; $('goR').hidden = v; $('tabP').setAttribute('aria-selected', !v); $('tabW').setAttribute('aria-selected', !!v); }; $('tabP').onclick = () => tab(0); $('tabW').onclick = () => tab(1);
 $('watchP').innerHTML = GAMES.map(g => `<button data-g="${g.id}"><b>${g.title}</b><span>${g.w} v ${g.b} · ${g.place}</span><small>${g.about}</small></button>`).join(''); $('watchP').onclick = e => { const b = e.target.closest('button'); if (b) beginWatch(b.dataset.g); };
 $('start').onclick = () => begin(); $('cont').onclick = () => begin(saved); $('bU').onclick = undo; $('bM').onclick = () => { tog(); $('opt').hidden = false; }; $('oR').onclick = () => { $('opt').hidden = true; }; $('oN').onclick = () => { const w = watch; toMenu(); tab(w ? 1 : 0); }; $('eM').onclick = $('oN').onclick; $('eN').onclick = () => watch ? beginWatch(watch.g.id) : begin(); $('eB').onclick = () => { $('end').hidden = true; };
-$('bV').onclick = () => { view.top = !view.top; view.zoom = 1; fit(); swing(cfg.level ? cfg.side : cfg.flip ? G.t : 1); };
+$('bV').onclick = () => { view.top = !view.top; hud(); view.zoom = 1; fit(); swing(cfg.level ? cfg.side : cfg.flip ? G.t : 1); };
 const snd = () => { Sound.start(); Sound.set(cfg.sound, cfg.music); save(); hud(); }; $('bS').onclick = () => { cfg.sound = !cfg.sound; snd(); };
 const tog = () => { for (const [i, k] of [['tS', 'sound'], ['tM', 'music'], ['tG', 'geez'], ['tF', 'flip'], ['tC', 'cine'], ['tB', 'marks']]) $(i).setAttribute('aria-pressed', !!cfg[k]); $('tF').hidden = !!cfg.level; };
 for (const [i, k] of [['tS', 'sound'], ['tM', 'music'], ['tG', 'geez'], ['tF', 'flip'], ['tC', 'cine'], ['tB', 'marks']]) $(i).onclick = () => { cfg[k] = !cfg[k]; if (k === 'geez') { paintTop(); } if (k === 'flip' && cfg.flip) swing(G.t); tog(); snd(); };
+
+// ---------- figures become medallions as the camera climbs, in a wave across the board
+const smooth01 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+let lookEl = .8;
+function morph(o, el, dt, t) {
+  const late = (Math.abs(o.position.x) + Math.abs(o.position.z)) * .012, want = o.hid > .5 && fx.go ? 0 : smooth01(1.0 + late, 1.17 + late, el); o.mo = want; const g = o.medal, c = g.coin; g.visible = want > .01; if (!g.visible) return;
+  const pop = want < 1 ? want * (1 + .35 * Math.sin(want * PI)) : 1, s = P[sel] === o, body = o.act.body || [], lean = o.act.chest || [];
+  g.rotation.y = view.az + fx.k * fx.az - o.rotation.y; o.lo = (o.lo || 0) + ((s ? .5 : 0) - (o.lo || 0)) * Math.min(1, dt * 10);
+  if (o.dead) o.dk = Math.min(1, (o.dk || 0) + dt * 2.2); const dk = o.dk || 0; c.scale.setScalar(Math.max(.001, pop * (1 + (s ? .1 : 0)) * (1 - dk * dk))); c.position.y = o.lo + Math.sin(want * PI) * .5 + dk * .8;
+  c.rotation.set((1 - want) * 2.4 + dk * 7 + (lean[0] || 0) * .5, 0, o.go * Math.sin(o.ph) * .2 + dk * 3 + (s ? Math.sin(t * 3) * .06 : 0)); c.position.z = 0; const f = (body[4] || 0) * 2.4; c.position.x = Math.sin(-g.rotation.y) * f; c.position.z = Math.cos(-g.rotation.y) * f;
+  const can = human() && !busy && !over && movers.has(o); g.halo.material.opacity = want * (1 - dk) * (s ? 1 : can ? .55 + .2 * Math.sin(t * 2.6) : 0); g.shade.scale.x = g.shade.scale.z = f0(g.shade) * Math.max(.001, want * (1 - dk)); g.shade.position.set(.02 + c.position.x + o.lo * .3, .02, .035 + c.position.z + o.lo * .35);
+}
+const movers = new Set(), f0 = m => m.s0 || (m.s0 = m.scale.x);
 
 // ---------- frame loop: full speed while something moves, slower when the board is at rest
 let sk = 0, t0 = performance.now(), slow = 0, cnt = 0, acc = 0, casters = 0, wasMoving = false;
 function draw(dt, t) {
   const sl = dt; dt *= watch ? rate : 1; runTweens(dt); stepShards(dt); stepParts(dt); aim(sl, t); const menu = !$('menu').hidden, set = menu ? hero.children : ply.children, bg = cfg.marks && !menu && fx.k < .25; if (menu) heroLife(dt);
-  const cx = Math.sin(view.az + fx.k * fx.az), cz = Math.cos(view.az + fx.k * fx.az); if (!still || tw.size) for (const o of set) { // figures standing between the camera and a fight duck out of the way
-    if (!menu) { const X = o.position.x - fx.x, Z = o.position.z - fx.z, near = X * cx + Z * cz, off = Math.abs(X * cz - Z * cx), hid = fx.go && near > .75 && off < fx.w + .2 && !o.go ? 1 : 0; o.hid = (o.hid || 0) + (hid - (o.hid || 0)) * Math.min(1, sl * 9); o.B.root.scale.setScalar(Math.max(.001, 1 - o.hid)); o.ring.visible = o.hid < .5 && !o.dead; } Rig.pose(o, still ? 0 : t); if (o.badge) o.badge.material.opacity = bg ? 1 : 0; }
+  const lift = smooth01(.7, 1.05, lookEl); const cx = Math.sin(view.az + fx.k * fx.az), cz = Math.cos(view.az + fx.k * fx.az); if (!still || tw.size) for (const o of set) { // figures standing between the camera and a fight duck out of the way
+    if (!menu) { const X = o.position.x - fx.x, Z = o.position.z - fx.z, near = X * cx + Z * cz, off = Math.abs(X * cz - Z * cx), hid = fx.go && near > .15 && off < fx.w + .2 && !(fx.who || []).includes(o) ? 1 : 0; o.hid = (o.hid || 0) + (hid - (o.hid || 0)) * Math.min(1, sl * 9); morph(o, menu ? 0 : lookEl, sl, t); o.B.root.scale.setScalar(Math.max(.001, (1 - o.hid) * (1 - o.mo))); o.ring.visible = o.hid < .5 && o.mo < .4 && !o.dead; } Rig.pose(o, still ? 0 : t); if (o.badge) { const q = o.badge; q.material.opacity = bg ? 1 : 0; q.scale.setScalar((.52 + .16 * lift) * (1 - (o.mo || 0)) + .001); } }
+  const dim = menu ? 0 : smooth01(1.0, 1.26, lookEl); R.toneMappingExposure = .62 - .24 * dim; // the board and land darken from above, the medallions do not
   if (!still) { for (let i = 0; i < DN; i++) { const y = i * 3 + 1; dp[y] += dt * (B.night ? .35 : .1); dp[y - 1] += Math.sin(t * .4 + i) * dt * .14; if (dp[y] > 5) dp[y] = 0; } dg.attributes.position.needsUpdate = true; if (place && place.flames) place.flames.forEach((f, i) => { const k = 1 + Math.sin(t * 9 + i * 2) * .06 + Math.sin(t * 23 + i) * .05; f.isLight ? f.intensity = .55 * k : f.scale.set(1.7 * k, 2 * k, 1); }); }
   const mv = tw.size > 0 || shards.visible || (!still && pr > 1.3 && ++sk % 4 === 0); if ((mv && (pr > 1.3 || ++sk % 3 === 0)) || (wasMoving && !mv) || shadowDirty) R.shadowMap.needsUpdate = true; wasMoving = mv; shadowDirty = false; R.render(scene, cam);
 }
