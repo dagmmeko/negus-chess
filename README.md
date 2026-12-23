@@ -1,6 +1,6 @@
 # Negus Chess · ንጉሥ ቼዝ
 
-A 3D chess game with an Ethiopian theme. Three piece sets, four boards, animated moves and captures, and generated krar and kebero sound. Play the computer at three levels, or a friend on the same screen.
+A 3D chess game with an Ethiopian theme. Three piece sets, four boards, figures that walk, run and fight, eight famous games to watch, and generated krar and kebero sound. Play the computer at three levels, or a friend on the same screen.
 
 Plain HTML and JavaScript with no build step. Three.js r128 loads from cdnjs and the fonts from Google Fonts.
 
@@ -22,6 +22,8 @@ On Vercel, import the repository with the framework preset set to "Other" and no
 - `app.js`: 3D stage, animation, input and game flow
 - `engine.js`: chess rules and computer player
 - `sculpt.js`: turns simple shapes into smooth meshes
-- `pieces.js`: the three piece sets
+- `pieces.js`: the three piece sets and their joints
+- `rigs.js`: walking, running, idle motion and fights
+- `games.js`: famous games to watch, each at its own link such as `#immortal`
 - `boards.js`: board artwork and scenery
 - `sound.js`: generated music and effects

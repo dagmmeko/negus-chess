@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Negus Chess</title>
-<meta name="claude:search" content="A 3D chess game with an Ethiopian theme. Play the computer at three levels or a friend on the same screen, choosing from three sculpted piece sets (emperors with clergy and lion-mane fighters, Simien animals, heritage objects) and four boards (Lalibela, highland meadow, Dallol, Gondar by night). Pieces walk, leap and strike with animation, krar and drum sound. Battle chess style board game.">
+<meta name="claude:search" content="A 3D chess game with an Ethiopian theme. Play the computer at three levels or a friend on the same screen, choosing from three sculpted piece sets (emperors with clergy and lion-mane fighters, Simien animals, heritage objects) and four boards (Lalibela, highland meadow, Dallol, Gondar by night). Figures walk, run and fight with animated joints, and visitors can watch famous historic games replayed as battles,, krar and drum sound. Battle chess style board game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@500;700;900&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap">
 <style>
@@ -29,18 +29,20 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{d
 .sets button{padding:0 2px 8px;background:var(--v2);display:grid;justify-items:center;border-radius:3px}.sets img{width:76px;height:76px;display:block}.sets b{font:700 15px/1.2 var(--d)}
 .bds button{padding:0;font-size:13px;display:grid;gap:5px;color:var(--soft);align-content:start}.bds span{display:block;height:34px;border:4px solid;border-radius:3px}
 .sets [aria-pressed=true]{background:var(--v3);box-shadow:0 0 0 2px var(--gold)}.bds [aria-pressed=true]{color:var(--ink)}.bds [aria-pressed=true] span{box-shadow:0 0 0 2px var(--gold)}
+.tabs{display:grid;grid-template-columns:1fr 1.6fr;flex:none}.tabs button{font:700 16px var(--d);color:var(--soft);background:#0d0e22}.tabs [aria-selected=true]{color:#f0c465;background:var(--v)}
+#watchP{align-content:start;grid-auto-rows:max-content;gap:8px;padding-bottom:calc(16px + var(--sb))}#watchP button{text-align:left;background:var(--v2);border-radius:3px;padding:11px 13px;display:grid;gap:3px}#watchP b{font:700 17px/1.2 var(--d);color:#f3e7cc}#watchP span{font:600 14px/1.3 var(--b);color:#dcb565}#watchP small{font:400 14px/1.35 var(--b);color:var(--soft)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--v2);border-radius:3px}.seg button{padding:6px 2px;color:var(--soft)}.seg [aria-pressed=true]{background:var(--v3);color:var(--ink);box-shadow:inset 0 -3px var(--gold)}
 .go{display:flex;gap:8px;padding:10px 14px calc(14px + var(--sb))}.go button{flex:1;min-height:54px;background:var(--red);font:700 19px var(--d);border-radius:3px;box-shadow:inset 0 0 0 1.5px #e0a84a}.go .alt{background:var(--v3)}
 @media(min-width:900px) and (min-aspect-ratio:5/4){#menu{flex-direction:row}#menu header{background:none;text-align:left;padding:40px}#menu h1{font-size:64px}#sheet{margin:0;width:430px;max-height:none}#sheet .in{flex:1;align-content:center;gap:22px;padding:24px}.sets img{width:110px;height:110px}.bds span{height:52px}.go{padding:24px}}
 </style>
 <main id="menu" hidden>
 <header><h1>Negus Chess</h1><p>ንጉሥ ቼዝ</p></header>
-<section id="sheet"><div class="rim"></div><div class="in">
+<section id="sheet"><div class="rim"></div><div class="tabs" role="tablist"><button id="tabP" role="tab" aria-selected="true">Play</button><button id="tabW" role="tab" aria-selected="false">Watch famous games</button></div><div class="in" id="playP">
 <div class="sets" id="sets" role="group" aria-label="Pieces"></div>
 <div class="bds" id="bds" role="group" aria-label="Board"></div>
 <div class="seg" id="opp" role="group" aria-label="Opponent"><button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button><button data-v="0">A friend</button></div>
 <div class="seg" id="side" role="group" aria-label="You play"><button data-v="1">Play as Aksum</button><button data-v="-1">Play as Gondar</button></div>
-</div><div class="go"><button id="cont" class="alt" hidden>Continue</button><button id="start">New game</button></div></section>
+</div><div class="in" id="watchP" hidden></div><div class="go" id="goR"><button id="cont" class="alt" hidden>Continue</button><button id="start">New game</button></div></section>
 </main>
 
 <style>
@@ -53,7 +55,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{d
 #say{text-align:center;font:700 16px/1.3 var(--d);padding:9px 12px 0;text-shadow:0 1px 3px #000,0 0 12px #000,0 0 20px #000;min-height:32px}
 .bot{width:100%;max-width:760px;margin:0 auto}
 .strip{display:flex;overflow-x:auto;gap:0 12px;padding:22px 14px 9px;background:linear-gradient(#0b0c1f00,#0b0c1fd9);font-size:15px;white-space:nowrap;scrollbar-width:none}.strip span{flex:none}.strip i{font-style:normal;color:#c9b98f}
-.bar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--v);padding-bottom:var(--sb)}.bar button{font-size:13px;display:grid;justify-items:center;gap:4px;padding:10px 2px 9px}.bar svg{width:23px;height:23px;fill:none;stroke:var(--gold);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.bar button:disabled{opacity:.35}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--v);padding-bottom:var(--sb)}.bar button{font-size:13px;display:grid;justify-items:center;gap:4px;padding:10px 2px 9px}.bar svg{width:23px;height:23px;fill:none;stroke:var(--gold);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.bar button:disabled{opacity:.35}#wbar{grid-template-columns:repeat(5,1fr)}#wbar b{font:700 17px/23px var(--d);color:var(--gold)}.prog{height:4px;background:#0b0c1f}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .dlg{position:fixed;inset:0;display:grid;place-items:center;background:#0b0c1fb3;padding:16px}.dlg>div{background:var(--v);width:100%;max-width:380px;box-shadow:0 0 0 1.5px var(--gold),0 24px 60px #000a}.dlg .p{padding:18px 18px 20px}.dlg h2{font:900 30px/1.1 var(--d);margin:0 0 6px;color:#f0c465}.dlg p{margin:0 0 14px;color:var(--soft)}
 .dlg .c{display:grid;gap:8px}.dlg .c button{background:var(--red);border-radius:3px}.dlg .c .alt{background:var(--v3)}
 #pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#pc button{background:var(--v2);padding:2px 2px 8px;font-size:13px;display:grid;justify-items:center;border-radius:3px}#pc img{width:100%;aspect-ratio:1}
@@ -61,18 +63,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{d
 </style>
 <div id="hud" hidden>
 <div class="top"><div class="duel"><div class="pl" id="p1"><img alt=""><div><b>Aksum</b><small></small><div class="cap"></div></div></div><div class="pl dk" id="p-1"><img alt=""><div><b>Gondar</b><small></small><div class="cap"></div></div></div></div><div class="rim"></div><div id="say" role="status" aria-live="polite"></div></div>
-<div class="bot"><div class="strip" id="ml"></div><div class="rim"></div><div class="bar">
+<div class="bot"><div class="strip" id="ml"></div><div class="rim"></div><div class="prog" hidden><i id="prog"></i></div><div class="bar" id="wbar" hidden><button id="wM"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><button id="wB"><svg viewBox="0 0 24 24"><path d="M18 5l-10 7 10 7zM5 5v14"/></svg>Back</button><button id="wP"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button><button id="wF"><svg viewBox="0 0 24 24"><path d="M6 5l10 7-10 7zM19 5v14"/></svg>Next</button><button id="wS"><b>1×</b>Speed</button></div>
+<div class="bar" id="bar">
 <button id="bM"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
 <button id="bU"><svg viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</button>
 <button id="bV"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></button>
 <button id="bS"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6"/></svg><span>Sound</span></button></div></div>
 </div>
 <div class="dlg" id="opt" hidden><div><div class="rim"></div><div class="p"><h2>Paused</h2>
-<button class="tg" id="tS">Sound effects</button><button class="tg" id="tM">Krar music</button><button class="tg" id="tG">Ge'ez numbers on board</button><button class="tg" id="tC">Lean in on captures</button><button class="tg" id="tF">Turn board each move</button>
+<button class="tg" id="tS">Sound effects</button><button class="tg" id="tM">Krar music</button><button class="tg" id="tG">Ge'ez numbers on board</button><button class="tg" id="tC">Full battle scenes</button><button class="tg" id="tB">Rank badges</button><button class="tg" id="tF">Turn board each move</button>
 <div class="c" style="margin-top:14px"><button id="oR">Back to the game</button><button id="oN" class="alt">Change pieces, board or opponent</button></div></div></div></div>
 <div class="dlg" id="end" hidden><div><div class="rim"></div><div class="p"><h2 id="eT"></h2><p id="eP"></p><div class="c"><button id="eN">Play again</button><button id="eM" class="alt">Change pieces or board</button><button id="eB" class="alt">Look at the board</button></div></div></div></div>
 <div class="dlg" id="pro" hidden><div><div class="rim"></div><div class="p"><h2>Promote to</h2><div id="pc"></div></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js"></script><script src="sculpt.js"></script><script src="pieces.js"></script><script src="boards.js"></script><script src="sound.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="sculpt.js"></script><script src="pieces.js"></script><script src="rigs.js"></script><script src="games.js"></script><script src="boards.js"></script><script src="sound.js"></script><script src="app.js"></script>
 </body></html>

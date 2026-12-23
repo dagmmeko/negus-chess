@@ -2,20 +2,23 @@
 // Hard details (crowns, spears, towers) are ordinary THREE geometry added with add().
 (function () {
   const cl = (x, a, b) => x < a ? a : x > b ? b : x;
+  const side = (b, x) => b.replace('*', x > 0 ? 'L' : 'R');
   class Sculpt {
-    constructor(cell) { this.cell = cell || .021; this.pr = []; this.hard = []; this.kids = []; }
+    constructor(cell) { this.cell = cell || .021; this.pr = []; this.hard = []; this.kids = []; this.b = 'body'; this.w = null; }
+    // joint that the next shapes belong to. '*' becomes L or R by side; w(x, y, z) can share a shape between joints
+    on(b, w = null) { this.b = b; this.w = w; return this; }
     // o: k = blend softness, m = mirror left/right, sub = carve away, fur = [depth, frequency]
     _p(t, f, lo, hi, o = {}) {
       if (o.m) { const g = f; f = (x, y, z) => g(x < 0 ? -x : x, y, z); const X = Math.max(Math.abs(lo[0]), Math.abs(hi[0])); lo = [-X, lo[1], lo[2]]; hi = [X, hi[1], hi[2]]; }
       if (o.fur) { const g = f, [a, q] = o.fur; f = (x, y, z) => g(x, y, z) + a * Math.sin(x * q + Math.sin(y * q * .5) * 1.3) * Math.sin(z * q + y * q * .35); }
-      this.pr.push({ t, f, lo, hi, k: o.k === undefined ? .04 : o.k, sub: o.sub }); return this;
+      this.pr.push({ b: this.b, t, f, lo, hi, k: o.k === undefined ? .04 : o.k, sub: o.sub }); return this;
     }
     cone(t, a, b, ra, rb, o) {
       const [ax, ay, az] = a, dx = b[0] - ax, dy = b[1] - ay, dz = b[2] - az, L = dx * dx + dy * dy + dz * dz || 1e-9, r = Math.max(ra, rb);
       return this._p(t, (x, y, z) => { x -= ax; y -= ay; z -= az; const h = cl((x * dx + y * dy + z * dz) / L, 0, 1), u = x - h * dx, v = y - h * dy, w = z - h * dz; return Math.sqrt(u * u + v * v + w * w) - ra - (rb - ra) * h; },
         [0, 1, 2].map(i => Math.min(a[i], b[i]) - r), [0, 1, 2].map(i => Math.max(a[i], b[i]) + r), o);
     }
-    chain(t, pts, r, o) { for (let i = 1; i < pts.length; i++) this.cone(t, pts[i - 1], pts[i], r[i - 1], r[i], i > 1 ? { ...o, k: .012 } : o); return this; }
+    chain(t, pts, r, o, bs) { const b0 = this.b; for (let i = 1; i < pts.length; i++) bs && (this.b = bs[i - 1]), this.cone(t, pts[i - 1], pts[i], r[i - 1], r[i], i > 1 ? { ...o, k: .012 } : o); this.b = b0; return this; }
     ball(t, c, r, o = {}) {
       const [cx, cy, cz] = c, [a, b, d] = r.length ? r : [r, r, r], s = Math.sin(o.rx || 0), q = Math.cos(o.rx || 0), sz = Math.sin(o.rz || 0), cz2 = Math.cos(o.rz || 0), M = Math.max(a, b, d);
       return this._p(t, (x, y, z) => { x -= cx; y -= cy; z -= cz; if (o.rz) { const n = x * cz2 + y * sz; y = y * cz2 - x * sz; x = n; } if (o.rx) { const n = y * q + z * s; z = z * q - y * s; y = n; }
@@ -23,18 +26,20 @@
         [cx - M, cy - M, cz - M], [cx + M, cy + M, cz + M], o);
     }
     // place geometry so its own +y points along dir, starting at base
-    dir(geo, tag, base, d, len, w = 1) { const v = new THREE.Vector3(...d).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v), m = new THREE.Matrix4().compose(new THREE.Vector3(...base).addScaledVector(v, len / 2), q, new THREE.Vector3(w, len, w)); this.hard.push({ geo, tag, m }); return this; }
+    dir(geo, tag, base, d, len, w = 1) { const v = new THREE.Vector3(...d).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v), m = new THREE.Matrix4().compose(new THREE.Vector3(...base).addScaledVector(v, len / 2), q, new THREE.Vector3(w, len, w)); this.hard.push({ geo, tag, m, b: this.b, w: this.w }); return this; }
     // a finer sculpt (a face, say) set inside this one
-    kid(s, pos, rot = [0, 0, 0], k = 1) { this.kids.push({ s, m: new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(k, k, k)) }); return this; }
+    kid(s, pos, rot = [0, 0, 0], k = 1) { this.kids.push({ s, m: new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(k, k, k)), b: this.b }); return this; }
     add(geo, tag, pos = [0, 0, 0], rot = [0, 0, 0], scl = 1) {
       const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), scl.length ? new THREE.Vector3(...scl) : new THREE.Vector3(scl, scl, scl));
-      this.hard.push({ geo, tag, m }); return this;
+      this.hard.push({ geo, tag, m, b: this.b, w: this.w }); return this;
     }
     d(x, y, z) { let d = 1e3; for (const p of this.pr) { const q = p.f(x, y, z), k = p.k; if (p.sub) { const h = cl(.5 - .5 * (d + q) / k, 0, 1); d = d + (-q - d) * h + k * h * (1 - h); } else if (q < d + k || k === 0) { if (k === 0) { d = Math.min(d, q); continue; } const h = cl(.5 + .5 * (d - q) / k, 0, 1); d = d + (q - d) * h - k * h * (1 - h); } } return d; }
     tagAt(x, y, z) { let d = 1e3, t = 'main'; for (const p of this.pr) { if (p.sub) continue; const q = p.f(x, y, z); if (q < d) { d = q; t = p.t; } } return t; }
+    // joints near a point, weighted so that skin bends smoothly between them
+    skin(x, y, z) { const B = {}; for (const p of this.pr) { if (p.sub) continue; const q = p.f(x, y, z), b = side(p.b, x); if (!(b in B) || q < B[b]) B[b] = q; } const e = Object.entries(B).sort((a, b) => a[1] - b[1]).slice(0, 3), m = e[0][1]; return e.map(([b, q]) => [b, Math.exp(-(q - m) / .016)]); }
     // returns arrays plus a tag per vertex, so each side can be coloured from one mesh
     mesh() {
-      const pos = [], nor = [], tag = [], ao = [], idx = [], uv = [];
+      const pos = [], nor = [], tag = [], ao = [], idx = [], uv = [], sk = [];
       if (this.pr.length) {
         const c = this.cell, lo = [9, 9, 9], hi = [-9, -9, -9];
         for (const p of this.pr) if (!p.sub) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
@@ -52,7 +57,7 @@
           let px = lo[0] + (x + X / k) * c, py = lo[1] + (y + Y / k) * c, pz = lo[2] + (z + Z / k) * c; let g = G(px, py, pz); const dd = cl(this.d(px, py, pz) / Math.max(g[3], .5), -c * .5, c * .5);
           px -= g[0] * dd; py -= g[1] * dd; pz -= g[2] * dd; g = G(px, py, pz);
           const o1 = this.d(px + g[0] * .05, py + g[1] * .05, pz + g[2] * .05) / .05, o2 = this.d(px + g[0] * .13, py + g[1] * .13, pz + g[2] * .13) / .13;
-          I[i] = pos.length / 3; pos.push(px, py, pz); nor.push(g[0], g[1], g[2]); ao.push(cl(.3 + .35 * o1 + .35 * o2, .28, 1)); tag.push(this.tagAt(px, py, pz));
+          I[i] = pos.length / 3; pos.push(px, py, pz); nor.push(g[0], g[1], g[2]); ao.push(cl(.3 + .35 * o1 + .35 * o2, .28, 1)); tag.push(this.tagAt(px, py, pz)); sk.push(this.skin(px, py, pz));
         }
         const quad = (a, b, d2, e2, flip) => { if (a < 0 || b < 0 || d2 < 0 || e2 < 0) return; flip ? idx.push(a, d2, b, b, d2, e2) : idx.push(a, b, d2, b, e2, d2); };
         for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
@@ -66,14 +71,14 @@
       const v = new THREE.Vector3(), nm = new THREE.Matrix3();
       for (const h of this.hard) {
         const p = h.geo.attributes.position, q = h.geo.attributes.normal, u = h.geo.attributes.uv, o = pos.length / 3; nm.getNormalMatrix(h.m);
-        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const t = typeof h.tag === 'function' ? h.tag(v.x, v.y, v.z, u ? u.getX(i) : 0, u ? u.getY(i) : 0) : h.tag; v.applyMatrix4(h.m); pos.push(v.x, v.y, v.z); ao.push(cl(.62 + v.y * 1.1, .62, 1)); v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); tag.push(t); uv.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); }
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const t = typeof h.tag === 'function' ? h.tag(v.x, v.y, v.z, u ? u.getX(i) : 0, u ? u.getY(i) : 0) : h.tag; v.applyMatrix4(h.m); sk.push(h.w ? h.w(v.x, v.y, v.z) : [[side(h.b, v.x), 1]]); pos.push(v.x, v.y, v.z); ao.push(cl(.62 + v.y * 1.1, .62, 1)); v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); tag.push(t); uv.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); }
         const flip = h.m.determinant() < 0, ix = h.geo.index ? h.geo.index.array : Array.from({ length: p.count }, (_, i) => i);
         for (let i = 0; i < ix.length; i += 3) flip ? idx.push(ix[i] + o, ix[i + 2] + o, ix[i + 1] + o) : idx.push(ix[i] + o, ix[i + 1] + o, ix[i + 2] + o);
       }
       for (const k of this.kids) { const c = k.s.mesh(), o = pos.length / 3; nm.getNormalMatrix(k.m);
-        for (let i = 0; i < c.tag.length; i++) { v.set(c.pos[i * 3], c.pos[i * 3 + 1], c.pos[i * 3 + 2]).applyMatrix4(k.m); pos.push(v.x, v.y, v.z); v.set(c.nor[i * 3], c.nor[i * 3 + 1], c.nor[i * 3 + 2]).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); tag.push(c.tag[i]); ao.push(c.ao[i]); uv.push(c.uv[i * 2], c.uv[i * 2 + 1]); }
+        for (let i = 0; i < c.tag.length; i++) { v.set(c.pos[i * 3], c.pos[i * 3 + 1], c.pos[i * 3 + 2]).applyMatrix4(k.m); pos.push(v.x, v.y, v.z); const kx = v.x; v.set(c.nor[i * 3], c.nor[i * 3 + 1], c.nor[i * 3 + 2]).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); tag.push(c.tag[i]); sk.push([[side(k.b, kx), 1]]); ao.push(c.ao[i]); uv.push(c.uv[i * 2], c.uv[i * 2 + 1]); }
         for (const i of c.idx) idx.push(i + o); }
-      return { uv: new Float32Array(uv), pos: new Float32Array(pos), nor: new Float32Array(nor), ao, tag, idx: new Uint32Array(idx) };
+      return { sk, rig: this.rig, uv: new Float32Array(uv), pos: new Float32Array(pos), nor: new Float32Array(nor), ao, tag, idx: new Uint32Array(idx) };
     }
   }
   // A tag is 'colour' or 'colour~pattern'. Patterns are drawn by the shader, so embroidery stays sharp up close.
@@ -82,7 +87,9 @@
   Sculpt.geometry = (m, pal) => {
     const n = m.tag.length, col = new Float32Array(n * 3), aux = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { const [t, p] = m.tag[i].split('~'), hex = pal[t] || pal.main, c = C[hex] || (C[hex] = new THREE.Color(hex).convertSRGBToLinear()), g = m.ao[i]; col[i * 3] = c.r * g; col[i * 3 + 1] = c.g * g; col[i * 3 + 2] = c.b * g; aux[i * 2] = METAL[t] || 0; aux[i * 2 + 1] = PAT[p] || 0; }
-    const g = new THREE.BufferGeometry(), A = (k, a, q) => g.setAttribute(k, new THREE.BufferAttribute(a, q)); A('position', m.pos, 3); A('normal', m.nor, 3); A('color', col, 3); A('aX', aux, 2); A('aU', m.uv, 2); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(), A = (k, a, q) => g.setAttribute(k, new THREE.BufferAttribute(a, q)); A('position', m.pos, 3); A('normal', m.nor, 3); A('color', col, 3); A('aX', aux, 2); A('aU', m.uv, 2);
+    const rig = m.rig || (m.rig = { kind: 'object', bones: [['root', null, 0, 0, 0], ['base', 'root', 0, 0, 0], ['body', 'root', 0, .1, 0]] }), ix = {}, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); rig.bones.forEach((b, i) => { ix[b[0]] = i; });
+    for (let i = 0; i < n; i++) { let t = 0; const e = m.sk[i].filter(q => q[1] > .01).slice(0, 4); for (const q of e) t += q[1]; e.forEach(([b, w], j) => { si[i * 4 + j] = b in ix ? ix[b] : ix.body; sw[i * 4 + j] = w / t; }); } A('skinIndex', si, 4); A('skinWeight', sw, 4); g.rig = rig; g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   };
   // the material all pieces share: cloth, fur, metal and embroidery in one
   Sculpt.material = o => {
