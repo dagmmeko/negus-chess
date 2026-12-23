@@ -267,7 +267,8 @@ function pick(x, y) {
   if (!playing || busy || over || !human()) return; ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); let ps = -1; if (ray.ray.intersectPlane(flat, hitv)) { const f = Math.floor(hitv.x + 4), r = Math.floor(4 - hitv.z); if (f >= 0 && f < 8 && r >= 0 && r < 8) ps = r * 16 + f; }
   const can = s => legal.filter(m => m.f === sel && m.to === s), A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), C1 = new THREE.Vector3(); let hs = -1, hd = 1e9; for (const s in P) { const o = P[s]; A1.set(o.position.x, .12, o.position.z); B1.set(o.position.x, o.top * o.scale.x - .1, o.position.z); if (ray.ray.distanceSqToSegment(A1, B1, C1) < .075) { const d = C1.distanceTo(cam.position); if (d < hd) { hd = d; hs = +s; } } }
   let to = sel >= 0 ? (can(ps).length ? ps : can(hs).length ? hs : -1) : -1; if (to >= 0) { const ms = can(to); return ms.length > 1 ? promote(ms) : play(ms[0]); }
-  const own = s => s >= 0 && G.b[s] * G.t > 0, s = own(hs) ? hs : own(ps) ? ps : -1; if (sel >= 0 && P[sel]) key(P[sel], 200, {}); if (s < 0 || s === sel) { sel = -1; mark(); return; }
+  const own = s => s >= 0 && G.b[s] * G.t > 0, go = s => own(s) && legal.some(m => m.f === s), s = go(hs) ? hs : go(ps) ? ps : own(hs) ? hs : own(ps) ? ps : -1; // a tall piece in front never blocks one that can move
+  if (sel >= 0 && P[sel]) key(P[sel], 200, {}); if (s < 0 || s === sel) { sel = -1; mark(); return; }
   if (!legal.some(m => m.f === s)) { sel = -1; mark(); Sound.no(); const o = P[s]; tween(300, (k, t) => { o.rotation.y = home(o.p) + Math.sin(t * PI * 4) * .22; }).then(() => { o.rotation.y = home(o.p); }); return say(G.inCheck() ? 'That piece can’t stop the check' : 'That piece can’t move yet'); }
   sel = s; mark(); Sound.pick(); const o = P[s]; key(o, 220, Rig.ready(o)); say(`${nameOf(s, G.b[s])}, ${ROLE[G.b[s] * G.t]} · ${AM[G.b[s] * G.t]}`);
 }
