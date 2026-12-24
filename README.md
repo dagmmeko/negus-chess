@@ -16,6 +16,8 @@ Open it through a server rather than as a file, because the computer player runs
 
 On Vercel, import the repository with the framework preset set to "Other" and no build command.
 
+Visits are counted with Vercel Web Analytics. Enable it under Analytics in the Vercel project, then redeploy.
+
 ## Files
 
 - `index.html`: page, menus and styles
