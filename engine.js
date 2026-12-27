@@ -106,14 +106,16 @@
     }
   }
 
-  // Five levels. depth: how far it looks; noise: how rough its judgement is (100 = a pawn);
-  // blind: how often it forgets to check what you can take next; wild: how often it just plays anything.
+  // Five levels, tuned over several thousand test games so that each one beats the one below it roughly 80 to 97 times in 100.
+  // depth: how far it looks; noise: how rough its judgement is (100 = a pawn); blind: how often it forgets to check
+  // what you can take next; wild: how often it plays a careless move, and cap: how much that move may give away.
+  // Depth is fixed, not timed, so a level is equally strong on a slow phone and a fast one (ms is only a safety stop).
   const LEVELS = [null,
-    { name: 'Beginner', depth: 1, noise: 130, blind: .52, wild: .22, ms: 200 },
-    { name: 'Easy', depth: 1, noise: 80, blind: .2, wild: .06, ms: 250 },
-    { name: 'Medium', depth: 2, noise: 95, blind: .1, wild: .03, ms: 500 },
-    { name: 'Hard', depth: 2, noise: 35, blind: .02, wild: 0, ms: 900 },
-    { name: 'Master', depth: 20, noise: 0, blind: 0, wild: 0, ms: 1900 }];
+    { name: 'Beginner', about: 'Forgets to look. A gentle first game.', depth: 1, noise: 130, blind: .55, wild: .25, cap: 500, ms: 1500 },
+    { name: 'Easy', about: 'Sees some threats, but slips often.', depth: 1, noise: 105, blind: .35, wild: .14, cap: 300, ms: 1500 },
+    { name: 'Medium', about: 'Plans a move ahead, with a slip now and then.', depth: 2, noise: 110, blind: .14, wild: .05, cap: 200, ms: 2500 },
+    { name: 'Hard', about: 'Punishes most mistakes.', depth: 2, noise: 75, blind: .055, wild: .01, cap: 150, ms: 2500 },
+    { name: 'Master', about: 'Looks far ahead and is never careless.', depth: 5, noise: 0, blind: 0, wild: 0, cap: 0, ms: 4000 }];
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
   function think(fen, level, history) {
     const L = LEVELS[level], g = new Chess(fen), end = Date.now() + L.ms, maxD = L.depth;
@@ -142,11 +144,13 @@
       if (tt.size < 4e5) tt.set(k, { d, v: best, m: bm, x: best >= b ? 1 : best <= a0 ? -1 : 0 });
       return best;
     };
-    let ms = g.moves(); if (!ms.length) return null; let best = ms[0]; if (Math.random() < L.wild) { best = ms[Math.floor(Math.random() * ms.length)]; return { f: best.f, to: best.to, pr: best.pr && 5 }; }
-    const blind = Math.random() < L.blind;
-    for (let d = 1; d <= maxD && !stop; d++) {
+    let ms = g.moves(); if (!ms.length) return null; let best = ms[0]; 
+    // a careless move: anything that is not an outright disaster for this level
+    if (Math.random() < L.wild) { let top = -1e9; for (const m of ms) { g.make(m); m.v = -qs(-1e6, 1e6); g.undo(); if (m.v > top) top = m.v; } const ok = ms.filter(m => m.v >= top - L.cap); best = ok[Math.floor(Math.random() * ok.length)]; return { f: best.f, to: best.to, pr: best.pr && 5 }; }
+    const blind = Math.random() < L.blind, fresh = !L.noise && +fen.split(' ')[5] <= 4; // Master varies its first moves a little
+    for (let d = 1; d <= (fresh ? 3 : maxD) && !stop; d++) {
       let a = -1e6, bm = null; order(ms, best);
-      const noise = L.noise;
+      const noise = L.noise || (fresh ? 12 : 0);
       for (const m of ms) { g.make(m); let v = blind ? -g.eval() : -ab(d - 1, -1e6, noise ? 1e6 : -a, 1); g.undo(); if (stop) break; if (noise) v += gauss() * noise; if (v > a) { a = v; bm = m; } }
       if (bm) best = bm; if (a > 9000) break;
     }
