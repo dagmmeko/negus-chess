@@ -1,0 +1,6 @@
+{
+  "name": "negus-chess",
+  "private": true,
+  "description": "Only the room for playing a friend online needs a package; the game itself is plain files",
+  "dependencies": { "@vercel/functions": "^4.0.8" }
+}

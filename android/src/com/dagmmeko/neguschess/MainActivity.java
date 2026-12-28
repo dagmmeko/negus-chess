@@ -24,9 +24,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
-/** The whole game ships inside the app and is served to a WebView from its assets, so it plays with no connection. */
+/** The whole game ships inside the app and is served to a WebView from its assets, so it plays with no connection.
+ *  Only a game with a friend online talks to the internet, and only to the room on the game's own site. */
 public class MainActivity extends Activity {
-    private static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/index.html";
+    private static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/index.html", SITE = "negus-chess.vercel.app";
     private static final int NIGHT = 0xFF14152F;
     private WebView web;
     private FrameLayout frame;
@@ -75,6 +76,7 @@ public class MainActivity extends Activity {
             Uri u = r.getUrl();
             if ("data".equals(u.getScheme()) || "blob".equals(u.getScheme())) return null;
             String p = u.getPath();
+            if (SITE.equals(u.getHost()) && "https".equals(u.getScheme()) && "/api/room".equals(p)) return null; // the only address outside the app
             if (HOST.equals(u.getHost()) && p != null) try {
                 if (p.equals("/")) p = "/index.html";
                 return new WebResourceResponse(type(p), text(p) ? "utf-8" : null, getAssets().open("www" + p));
@@ -121,10 +123,10 @@ public class MainActivity extends Activity {
 
     private void open(String url) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (RuntimeException e) { /* no browser */ } }
 
-    /** "#m=..." from a friend's link, or nothing. Only the letters a game link can hold are let through. */
+    /** "#g=CODE" from a friend's invite, or nothing. Only the letters a code can hold are let through. */
     private static String gameLink(Intent i) {
         String f = i == null || i.getData() == null ? null : i.getData().getEncodedFragment();
-        return f != null && f.matches("m=[A-Za-z0-9_~-]{2,2000}") ? "#" + f : "";
+        return f != null && f.matches("g=[A-Za-z0-9]{6}") ? "#" + f : "";
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
