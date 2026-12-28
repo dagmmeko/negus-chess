@@ -1,8 +1,8 @@
 # Negus Chess · ንጉሥ ቼዝ
 
-A 3D chess game with an Ethiopian theme. Three piece sets, four boards, figures that walk, run and fight, eight famous games to watch, and generated krar and kebero sound. Play the computer at five measured levels, a friend on the same screen, or a friend anywhere by sending each other a link.
+A 3D chess game with an Ethiopian theme. Three piece sets, four boards, figures that walk, run and fight, eight famous games to watch, and generated sound effects, with krar music as an option. Play the computer at five measured levels, a friend on the same screen, or a friend anywhere by sending each other a link.
 
-Plain HTML and JavaScript with no build step. Three.js r128 loads from cdnjs and the fonts from Google Fonts.
+Plain HTML and JavaScript with no build step. Three.js r128 and the Noto Ethiopic fonts are in `vendor/`, so the game needs nothing from other sites.
 
 ## Run it
 
@@ -17,6 +17,10 @@ Open it through a server rather than as a file, because the computer player runs
 On Vercel, import the repository with the framework preset set to "Other" and no build command.
 
 Visits are counted with Vercel Web Analytics. Enable it under Analytics in the Vercel project, then redeploy.
+
+## Android app
+
+`android/` holds a small app that carries the whole game inside it and plays offline. `android/build.sh` makes an APK to install directly and an AAB for Google Play; its first lines list what it needs. The signing key is not in this repository.
 
 ## Files
 

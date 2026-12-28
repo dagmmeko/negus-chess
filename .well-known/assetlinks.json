@@ -1,0 +1,1 @@
+[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "android_app", "package_name": "com.dagmmeko.neguschess", "sha256_cert_fingerprints": ["C0:E5:4A:48:29:BF:58:4B:75:D3:4A:60:8D:67:B7:F9:55:2E:F9:79:34:2F:DE:7D:B4:86:34:FA:75:19:CD:28"] } }]

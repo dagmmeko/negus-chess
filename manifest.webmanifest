@@ -1,0 +1,5 @@
+{
+  "name": "Negus Chess", "short_name": "Negus Chess", "description": "Ethiopian 3D chess",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#14152f", "theme_color": "#14152f", "categories": ["games"],
+  "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }]
+}

@@ -1,14 +1,14 @@
 {
 const $ = i => document.getElementById(i), PI = Math.PI, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const NAMES = { adwa: ['', 'Fighter', 'Horseman', 'Priest', 'Castle', 'Empress', 'Emperor'], simien: ['', 'Gelada', 'Walia ibex', 'Wolf', 'Elephant', 'Lammergeier', 'Lion'], heritage: ['', 'Jebena', 'Festival horse', 'Lalibela cross', 'Aksum stele', 'Mesob', 'Crown'] };
+const NAMES = { adwa: ['', 'Fighter', 'Horseman', 'Priest', 'Castle', 'Empress', 'Emperor'], saba: ['', 'Archer', 'Camel rider', 'Priest', 'Palace', 'Queen', 'King'], heritage: ['', 'Jebena', 'Festival horse', 'Lalibela cross', 'Aksum stele', 'Mesob', 'Crown'] };
 const VN = { p: 'Shotel fighter', p1: 'Spearman', p2: 'Swordsman', b: 'Priest', b1: 'Sheikh' };
 const ROLE = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], AM = ['', 'ወታደር', 'ፈረስ', 'ጳጳስ', 'ግንብ', 'ንግሥት', 'ንጉሥ'], KEY = 'negus-chess-1';
-const cfg = { set: 'adwa', board: 'lalibela', level: 2, side: 1, sound: true, music: true, geez: true, flip: true, cine: true, marks: true, five: 1, link: false, me: 1 };
-let saved = [], playing = false;
-const load = d => { if (d && d.cfg) { Object.assign(cfg, d.cfg); if (!d.cfg.five) { cfg.level = [0, 1, 2, 4][cfg.level] || 0; } cfg.five = 1; if (!(cfg.level >= 0 && cfg.level <= 5)) cfg.level = 2; // games saved before there were five levels
-  if (!SETS.some(s => s.id === cfg.set)) cfg.set = 'adwa'; if (!BOARDS.some(b => b.id === cfg.board)) cfg.board = 'lalibela'; saved = Array.isArray(d.moves) ? d.moves : []; return d; } };
+const cfg = { set: 'adwa', board: 'lalibela', level: 1, lv: 1, side: 1, buzz: true, sound: true, music: false, geez: true, flip: true, cine: true, marks: true, five: 1, quiet: 1, link: false, me: 1 };
+let playing = false; const S = { c: [], f: [], l: [] }, slot = () => cfg.level ? 'c' : cfg.link ? 'l' : 'f'; // one unfinished game each: computer, same phone, by link
+const load = d => { if (d && d.cfg) { Object.assign(cfg, d.cfg); if (!d.cfg.five) { cfg.level = [0, 1, 2, 4][cfg.level] || 0; } cfg.five = 1; if (!d.cfg.quiet) { cfg.music = false; cfg.quiet = 1; } if (!(cfg.level >= 0 && cfg.level <= 5)) cfg.level = 2; // games saved before there were five levels
+  if (!SETS.some(s => s.id === cfg.set)) cfg.set = 'adwa'; if (!BOARDS.some(b => b.id === cfg.board)) cfg.board = 'lalibela'; cfg.lv = cfg.level || cfg.lv || 1; if (d.games) for (const k in S) S[k] = Array.isArray(d.games[k]) ? d.games[k] : []; else S[slot()] = Array.isArray(d.moves) ? d.moves : []; return d; } };
 try { load(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
-const state = () => ({ cfg, moves: saved, playing }), save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} };
+const state = () => ({ cfg, games: S, playing }), save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} };
 
 // ---------- 3D stage
 const cv = $('gl'); let R;
@@ -129,14 +129,14 @@ function beam(p, c) { const m = fxAdd(new THREE.Mesh(new THREE.CylinderGeometry(
 // how a figure leaves the board: stone breaks, clergy rise in light, everyone else falls
 async function fall(v, wx, wz, holy) {
   v.dead = 1; v.ring.visible = false; if (v.badge) v.badge.visible = false;
-  if (solid(v) && !holy) { Sound.hit(); shatter(v, { x: wx, z: wz }); ply.remove(v); return tween(260, () => {}); }
+  if (solid(v) && !holy) { buzz(35); Sound.hit(); shatter(v, { x: wx, z: wz }); ply.remove(v); return tween(260, () => {}); }
   if (holy || Math.abs(v.p) === 3) { const s = v.scale.x; beam(v.position, '#ffd98a'); emit(v.position, '#ffcf6a', 46, { v: .55, up: 1.5, g: -.6, life: 1.1, y: .3 }); key(v, 300, kindOf(v) === 'human' ? { head: [.5, 0, 0], chest: [.25, 0, 0], armL: [-.3, 0, -.2] } : { head: [.4, 0, 0] }); await tween(760, (k, t) => { v.position.y = k * .55; v.scale.setScalar(s * (1 - Math.max(0, t - .35) / .65)); v.rotation.y += .035; }); ply.remove(v); return; }
-  Sound.hit(); shake = still ? 0 : .11; emit(v.position, '#ffd9a0', 16, { v: 1.5, up: 1.6, life: .4, y: .5, dir: [wx, wz] }); const F = Rig.flinch(v); await key(v, 110, F);
+  buzz(35); Sound.hit(); shake = still ? 0 : .11; emit(v.position, '#ffd9a0', 16, { v: 1.5, up: 1.6, life: .4, y: .5, dir: [wx, wz] }); const F = Rig.flinch(v); await key(v, 110, F);
   const side = kindOf(v) === 'human' || kindOf(v) === 'ape' ? [-1.52, .25, 0, .07, -.06] : [-.12, 0, (Math.random() < .5 ? -1 : 1) * 1.45, .12, 0]; await key(v, 330, { ...F, root: side, legL: [-.5, 0, 0], shinL: [.7, 0, 0], armR: [-.9, 0, .9], armL: [-.8, 0, -.8], tail: [0, 0, 0] }, t => t * t); Sound.thud(); emit(v.position, B.dust, 14, { v: 1.1, up: .5, life: .6 });
   tween(320, () => {}).then(() => tween(520, k => { v.position.y = -.62 * k; })).then(() => { ply.remove(v); }); return tween(480, () => {});
 }
 async function fight(o, v, tx, tz, g) {
-  const A = o.rig.atk || 'slam', holy = A === 'bless' || A === 'suns', far = A === 'cannon', horse = kindOf(o) === 'horse', gap = holy ? 1.12 : horse ? .98 : kindOf(o) === 'human' ? .72 : .86;
+  const A = o.rig.atk || 'slam', holy = A === 'bless' || A === 'suns' || A === 'sistrum', far = A === 'cannon' || A === 'bow', horse = kindOf(o) === 'horse', gap = holy ? 1.12 : horse ? .98 : kindOf(o) === 'human' ? .72 : .86;
   let wx = v.position.x - o.position.x, wz = v.position.z - o.position.z; const D = Math.hypot(wx, wz); wx /= D; wz /= D; const face = Math.atan2(-wx, -wz), knight = Math.abs(o.p) === 2;
   if (!far && D > gap + .12) { const w = travel(o, v.position.x - wx * gap, v.position.z - wz * gap, { leap: knight ? .95 : 0, keep: 1 }); tween(200, () => {}).then(() => { turnTo(v, face, 260); standOn(v, 0); key(v, 260, Rig.guard(v)); }); await w; }
   else { if (!far && D < gap) { const bx = v.position.x - wx * gap, bz = v.position.z - wz * gap; tween(200, k => { o.position.x += (bx - o.position.x) * k; o.position.z += (bz - o.position.z) * k; }); } standOn(o, 0); standOn(v, 0); await Promise.all([turnTo(v, face, 230), key(v, 230, Rig.guard(v))]); }
@@ -149,13 +149,15 @@ async function fight(o, v, tx, tz, g) {
       if (ev === 'hit' && !end) { const m = { x: (o.position.x + v.position.x) / 2, y: 0, z: (o.position.z + v.position.z) / 2 }; Sound.clang(); emit(m, '#ffd27a', 26, { v: 1.7, up: 1.5, g: 6, life: .35, y: .55 }); shake = still ? 0 : .05; const G1 = Rig.guard(v), x = v.position.x, z = v.position.z; tween(150, k => { v.position.x = x + wx * .07 * k; v.position.z = z + wz * .07 * k; }); key(v, 90, { ...G1, chest: [-.22, .2, 0], body: [-.08, 0, 0, -.03, 0] }).then(() => key(v, 170, G1)); await key(o, 170, { chest: [-.08, 0, 0] }); }
       if (ev === 'hit' && end) done = fall(v, wx, wz);
       if (ev === 'light') { Sound.holy(); ringWave(o.position, '#ffd98a', 1.7); if (A === 'suns') emit({ x: o.position.x + wx * .4, y: 0, z: o.position.z + wz * .4 }, '#ffd05a', 50, { v: .7, up: .5, g: 0, life: .8, y: .6, dir: [wx * 1.9, wz * 1.9] }); await tween(230, () => {}); ringWave(v.position, '#fff0c0', .9); done = fall(v, wx, wz, 1); }
+      if (ev === 'ring') { Sound.ring(); emit(o.position, '#ffe3a0', 8, { v: .5, up: .5, g: 1, y: .85, life: .4 }); }
+      if (ev === 'arrow') { const a = fxAdd(new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .42, 6).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: lin('#ffdf9a') }))), s = o.position, l = Math.max(.01, D - .45); Sound.shot(); a.rotation.y = Math.atan2(wx, wz); await tween(80 + D * 45, (k, t) => { a.position.set(s.x + wx * (.3 + l * t), .66 - t * .06 + Math.sin(t * PI) * D * .03, s.z + wz * (.3 + l * t)); }, t => t); fxEnd(a); if (g !== gen) return; if (fx.go) { fx.x = v.position.x; fx.z = v.position.z; fx.w = 1.15; } done = fall(v, wx, wz); }
       if (ev === 'fire') { const b = fxAdd(new THREE.Mesh(new THREE.SphereGeometry(.075, 14, 10), new THREE.MeshStandardMaterial({ color: '#0c0b0d', roughness: .4, metalness: .6 }))), s = o.position, y = .62; Sound.boom(); shake = still ? 0 : .09; emit({ x: s.x + wx * .32, y, z: s.z + wz * .32 }, '#ffb35a', 34, { v: .6, up: .5, g: .4, life: .6, dir: [wx * 1.6, wz * 1.6] }); key(o, 260, { body: [.05, 0, 0] }).then(() => key(o, 200, {}));
         await tween(170 + D * 55, (k, t) => { b.position.set(s.x + (v.position.x - s.x) * t, y + Math.sin(t * PI) * D * .1 - t * .15, s.z + (v.position.z - s.z) * t); }, t => t); fxEnd(b); if (g !== gen) return; if (fx.go) { fx.x = v.position.x; fx.z = v.position.z; fx.w = 1.15; } emit(v.position, '#ffb35a', 30, { v: 1.6, up: 1.8, life: .5, y: .45 }); Sound.thud(); done = fall(v, wx, wz); } }
     if (end) { key(o, 260, {}); await done; } if (g !== gen) return; }
 }
 async function show(m, mover) {
   const g = gen, o = P[m.f], knight = Math.abs(o.p) === 2, vs = m.fl === 2 ? (m.f & 0x70) | (m.to & 7) : m.to, vic = m.cap ? P[vs] : null, x1 = X(m.to), z1 = Z(m.to), dx = x1 - o.position.x, dz = z1 - o.position.z;
-  fx.who = [o, vic]; if (vic && cfg.cine && !still) { const q = vic.position, r = o.position, D = Math.hypot(q.x - r.x, q.z - r.z), far = o.rig.atk === 'cannon', k = far ? 1 : Math.min(1, .9 / D); frame({ x: q.x + (r.x - q.x) * k, z: q.z + (r.z - q.z) * k }, q, far ? Math.max(1.35, D * .56 + .7) : 1.08); }
+  fx.who = [o, vic]; if (vic && cfg.cine && !still) { const q = vic.position, r = o.position, D = Math.hypot(q.x - r.x, q.z - r.z), far = o.rig.atk === 'cannon' || o.rig.atk === 'bow', k = far ? 1 : Math.min(1, .9 / D); frame({ x: q.x + (r.x - q.x) * k, z: q.z + (r.z - q.z) * k }, q, far ? Math.max(1.35, D * .56 + .7) : 1.08); }
   key(o, 160, {}); delete P[m.f]; if (o.badge) o.badge.visible = false; await turnTo(o, Math.atan2(vic ? vic.position.x - o.position.x : dx, vic ? vic.position.z - o.position.z : dz), 190); if (g !== gen) return;
   if (vic) { delete P[vs]; await fight(o, vic, x1, z1, g); if (g !== gen) return; fx.go = 0; await turnTo(o, Math.atan2(x1 - o.position.x, z1 - o.position.z), 120); await travel(o, x1, z1); }
   else await travel(o, x1, z1, { leap: knight ? .95 : 0 });
@@ -178,10 +180,11 @@ function hud() {
   $('ml').innerHTML = sans.map((s, i) => (i & 1 ? '' : `<span><i>${i / 2 + 1}.</i>`) + ' ' + s + (i & 1 || i === sans.length - 1 ? '</span>' : '')).join('') || '<span><i>Tap a piece to start. Drag to look around.</i></span>'; $('ml').scrollLeft = sans.length ? 1e6 : 0;
   $('bar').hidden = !!watch; $('wbar').hidden = !watch; if (watch) { $('wP').querySelector('path').setAttribute('d', paused ? 'M7 4l13 8-13 8z' : 'M8 5v14M16 5v14'); $('wP').lastElementChild.textContent = paused ? 'Play' : 'Pause'; $('wB').disabled = !hist.length; $('wF').disabled = hist.length >= watch.m.length; $('wS').firstElementChild.textContent = rate + '×'; $('prog').style.width = hist.length / watch.m.length * 100 + '%'; } $('prog').parentNode.hidden = !watch; $('bU').disabled = !hist.length || (byLink() && (human() || over)); $('bV').lastElementChild.textContent = view.top ? 'Figures' : 'Top view'; $('bS').lastElementChild.textContent = cfg.sound ? 'Sound' : 'Muted';
 }
+const buzz = n => { if (cfg.buzz && navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} };
 const keys = []; // positions so far, for repetition
 async function play(m) {
   const mover = G.t, g = gen, sn = G.san(m), vs = m.fl === 2 ? (m.f & 0x70) | (m.to & 7) : m.to; busy = true; sel = -1; mark(); say(`${nameOf(m.f, G.b[m.f])} ${m.fl > 2 ? 'castles' : (m.cap ? 'takes ' + nameOf(vs, m.cap).toLowerCase() + ' on ' : 'to ') + sqName(m.to)}`);
-  G.make(m); hist.push(m); sans.push(sn); vrMove(m); keys.push(G.key()); if (!watch) saved = hist.map(q => [q.f, q.to, q.pr]); last = m; save(); hud();
+  G.make(m); hist.push(m); sans.push(sn); vrMove(m); keys.push(G.key()); if (!watch) S[slot()] = hist.map(q => [q.f, q.to, q.pr]); last = m; save(); hud();
   await show(m, mover); if (g !== gen) return; mark(); busy = false; shadows(); next();
 }
 function result() {
@@ -190,11 +193,12 @@ function result() {
   const k = keys[keys.length - 1]; if (k && keys.filter(q => q === k).length >= 3) return ['Draw', 0, 'The same position came up three times.'];
 }
 async function finish(w) { const k = P[G.kings[-w]]; if (!k) return; fx.who = [k]; if (cfg.cine && !still) { frame({ x: k.position.x, z: k.position.z + w * .5 }, k.position, 1.6); } k.dead = 1; k.ring.visible = false; if (k.badge) k.badge.visible = false; standOn(k, 0); const F = Rig.flinch(k); await key(k, 260, F); await key(k, 700, { ...F, root: kindOf(k) === 'human' ? [-1.5, .2, 0, .07, -.06] : [-.1, 0, 1.42, .12, 0] }, t => t * t); Sound.thud(); emit(k.position, B.dust, 20, { v: 1.2, up: .6, life: .7 }); await tween(420, () => {}); fx.go = 0; cheer(w); }
+const endPic = (t, k) => { $('eI').src = thumb(cfg.set, 6 * t, 0, 1); $('eW').className = k; };
 async function next(quiet) {
   if (watch) return watchNext(quiet);
   for (const t of [1, -1]) { const k = P[G.kings[t]]; if (k) key(k, 260, G.t === t && G.inCheck() ? Rig.guard(k) : {}); }
-  const r = result(), g = gen; if (r) { over = true; hud(); mark(); saved = []; save(); say(r[0] === 'mate' ? 'Checkmate' : r[0]); if (r[1]) await finish(r[1]); if (g !== gen) return;
-    const win = r[1] && (byLink() ? r[1] === cfg.me : !cfg.level || r[1] === cfg.side); if (!quiet) Sound.end(win); await tween(700, () => {}); if (g !== gen) return; $('eT').textContent = r[1] ? (cfg.level ? (win ? 'You win' : 'You lost') : side(r[1]) + ' wins') : r[0]; $('eP').textContent = r[1] ? `Checkmate in ${Math.ceil(sans.length / 2)} moves.` + (cfg.level && !win ? ' Undo from the board to try another line.' : '') : r[2]; const to = watch || !cfg.level || !r[1] ? 0 : win ? Math.min(5, cfg.level + 1) : Math.max(1, cfg.level - 1); $('eL').hidden = !to || to === cfg.level; if (to) { $('eL').textContent = (win ? 'Step up to ' : 'Try ') + LEVELS[to].name; $('eL').onclick = () => { cfg.level = to; begin(); }; } const sendLast = byLink() && G.t !== cfg.me; $('eL').classList.toggle('alt', !sendLast); $('eL').style.order = sendLast ? -1 : 0; $('eN').classList.toggle('alt', sendLast); if (byLink()) { if (r[1]) $('eT').textContent = r[1] === cfg.me ? 'You win' : 'You lost'; if (G.t !== cfg.me) { $('eL').hidden = false; $('eL').textContent = 'Send the last move'; $('eL').onclick = () => { $('end').hidden = true; askSend(); }; } } $('end').hidden = false; return; }
+  const r = result(), g = gen; if (r) { over = true; hud(); mark(); S[slot()] = []; save(); say(r[0] === 'mate' ? 'Checkmate' : r[0]); if (r[1]) await finish(r[1]); if (g !== gen) return;
+    const win = r[1] && (byLink() ? r[1] === cfg.me : !cfg.level || r[1] === cfg.side); if (!quiet) Sound.end(win); await tween(700, () => {}); if (g !== gen) return; $('eT').textContent = r[1] ? (cfg.level ? (win ? 'You win' : 'You lost') : side(r[1]) + ' wins') : r[0]; $('eP').textContent = r[1] ? `Checkmate in ${Math.ceil(sans.length / 2)} moves.` + (cfg.level && !win ? ' Undo from the board to try another line.' : '') : r[2]; const to = watch || !cfg.level || !r[1] ? 0 : win ? Math.min(5, cfg.level + 1) : Math.max(1, cfg.level - 1); endPic(r[1] || 1, !r[1] ? '' : byLink() || cfg.level ? (win ? 'won' : 'lost') : 'won'); $('eL').hidden = !to || to === cfg.level; if (to) { $('eL').textContent = (win ? 'Step up to ' : 'Try ') + LEVELS[to].name; $('eL').onclick = () => { cfg.level = cfg.lv = to; begin(); }; } const sendLast = byLink() && G.t !== cfg.me; $('eL').classList.toggle('alt', !sendLast); $('eL').style.order = sendLast ? -1 : 0; $('eN').classList.toggle('alt', sendLast); if (byLink()) { if (r[1]) $('eT').textContent = r[1] === cfg.me ? 'You win' : 'You lost'; if (G.t !== cfg.me) { $('eL').hidden = false; $('eL').textContent = 'Send the last move'; $('eL').onclick = () => { $('end').hidden = true; askSend(); }; } } $('end').hidden = false; return; }
   if (G.inCheck() && !quiet) Sound.check(); status(); legal = human() ? G.moves() : []; movers.clear(); for (const m of legal) movers.add(P[m.f]); hud();
   if (!cfg.level && !cfg.link && cfg.flip && playing) swing(G.t); if (!human()) byLink() ? arriving || askSend() : ai();
 }
@@ -204,28 +208,29 @@ function beginWatch(id) {
 }
 async function watchNext() {
   const g = gen, i = hist.length, w = watch, note = w.g.notes[i]; busy = false; hud(); if (note) say(note);
-  if (i >= w.m.length) { over = true; hud(); const r = w.g.res, name = r > 0 ? w.g.w : w.g.b, mate = !G.moves().length; await finish(r); if (g !== gen) return; Sound.end(true); await tween(1500, () => {}); if (g !== gen) return; $('eT').textContent = name + (name.includes('&') ? ' win' : ' wins'); $('eP').textContent = `${w.g.title}, ${w.g.place}. ${mate ? 'Checkmate' : 'Resignation'} on move ${Math.ceil(i / 2)}.`; $('eL').hidden = true; $('eN').textContent = 'Watch again'; $('eM').textContent = 'More games'; $('end').hidden = false; return; }
+  if (i >= w.m.length) { over = true; hud(); const r = w.g.res, name = r > 0 ? w.g.w : w.g.b, mate = !G.moves().length; await finish(r); if (g !== gen) return; Sound.end(true); await tween(1500, () => {}); if (g !== gen) return; endPic(r, 'won'); $('eT').textContent = name + (name.includes('&') ? ' win' : ' wins'); $('eP').textContent = `${w.g.title}, ${w.g.place}. ${mate ? 'Checkmate' : 'Resignation'} on move ${Math.ceil(i / 2)}.`; $('eL').hidden = true; $('eN').textContent = 'Watch again'; $('eM').textContent = 'More games'; $('end').hidden = false; return; }
   if (G.inCheck()) Sound.check(); if (paused) return; await tween(note ? 1900 : 420, () => {}); if (g !== gen || paused || watch !== w) return; const [f, to, pr] = w.m[i]; play(G.moves().find(x => x.f === f && x.to === to && x.pr === pr));
 }
 function watchTo(n, go) { n = Math.max(0, Math.min(watch.m.length, n)); $('end').hidden = true; reset(watch.m.slice(0, n)); hud(); say(watch.g.notes[n] || `Move ${Math.ceil(n / 2)}`); if (go && n < watch.m.length) { const [f, to, pr] = watch.m[n]; play(G.moves().find(x => x.f === f && x.to === to && x.pr === pr)); } else if (!paused) watchNext(); }
 let W = null, job = 0; const wait = {};
-try { W = new Worker('engine.js'); W.onmessage = e => { const f = wait[e.data.id]; delete wait[e.data.id]; f && f(e.data.move); }; W.onerror = () => { W = null; for (const k in wait) { const f = wait[k]; delete wait[k]; f(null); } }; } catch (e) {}
+const hire = src => { try { const w = W = new Worker(src); w.onmessage = e => { const f = wait[e.data.id]; delete wait[e.data.id]; f && f(e.data.move); }; w.onerror = () => { if (W !== w) return; W = null; for (const k in wait) { const f = wait[k]; delete wait[k]; f(null); } if (src === 'engine.js') fetch(src).then(r => r.text()).then(t => hire(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })))).catch(() => {}); }; } catch (e) { W = null; } }; hire('engine.js');
 async function ai() {
-  busy = true; const g = gen, fen = G.fen(), t0 = performance.now(), h = keys.slice(0, -1); let m = null;
+  busy = true;
+  const who = $('p' + G.t); who.classList.add('think'); const g = gen, fen = G.fen(), t0 = performance.now(), h = keys.slice(0, -1); let m = null;
   if (W) m = await new Promise(r => { const id = ++job; wait[id] = r; W.postMessage({ id, fen, level: cfg.level, hist: h }); });
-  if (g !== gen) return; if (!m) { await new Promise(r => setTimeout(r, 60)); if (g !== gen) return; m = think(fen, Math.min(cfg.level, 4), h); }
+  who.classList.remove('think'); if (g !== gen) return; if (!m) { await new Promise(r => setTimeout(r, 60)); if (g !== gen) return; m = think(fen, Math.min(cfg.level, 4), h); }
   const d = 450 - (performance.now() - t0); if (d > 0) await new Promise(r => setTimeout(r, d)); if (g !== gen || !playing) return; const q = G.moves().find(x => x.f === m.f && x.to === m.to && x.pr === m.pr); if (q) play(q);
 }
 function reset(moves) {
   gen++; tw.clear(); fx.go = 0; shards.visible = false; puffs.forEach(s => s.visible = false); busy = over = false; sel = -1; last = null; hist = []; sans = []; keys.length = 0; vr0(); G.load('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); keys.push(G.key());
   for (const [f, to, pr2] of moves || []) { const m = G.moves().find(x => x.f === f && x.to === to && x.pr === pr2); if (!m) break; sans.push(G.san(m)); G.make(m); vrMove(m); hist.push(m); keys.push(G.key()); last = m; }
-  if (!watch) saved = hist.map(q => [q.f, q.to, q.pr]); $('say').textContent = ''; sync(); mark();
+  if (!watch) S[slot()] = hist.map(q => [q.f, q.to, q.pr]); $('say').textContent = ''; sync(); mark();
 }
-function begin(moves, mine) { watch = null; if (!moves && !mine) cfg.me = 1; $('snd').hidden = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} $('eN').textContent = 'Play again'; $('eM').textContent = 'Change pieces or board'; Sound.start(); playing = true; $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false; reset(moves); save(); say(moves && moves.length ? 'Welcome back' : 'Your move'); swing(front(), 1500); next(true); }
+function begin(moves, mine) { watch = null; if (!moves && !mine) cfg.me = 1; $('snd').hidden = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} $('eN').textContent = 'Play again'; $('eM').textContent = 'Main menu'; Sound.start(); playing = true; $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false; reset(moves); save(); say(moves && moves.length ? 'Welcome back' : 'Your move'); swing(front(), 1500); next(true); }
 function undo() {
   if (!hist.length || (byLink() && (human() || over))) return; let n = 1; $('snd').hidden = true; if (cfg.level) { const mine = G.t === cfg.side; n = mine ? 2 : 1; if (hist.length < n) return; } const mv = hist.slice(0, hist.length - n).map(q => [q.f, q.to, q.pr]); $('end').hidden = true; reset(mv); save(); say('Move taken back'); next(true);
 }
-function toMenu() { gen++; tw.clear(); playing = false; watch = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} save(); $('end').hidden = $('opt').hidden = $('pro').hidden = $('snd').hidden = true; $('hud').hidden = true; $('menu').hidden = false; reset(saved); menuUI(); lineup(); view.top = false; spin = turn = 0; }
+function toMenu() { gen++; tw.clear(); playing = false; watch = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} save(); $('end').hidden = $('opt').hidden = $('pro').hidden = $('snd').hidden = true; $('hud').hidden = true; $('menu').hidden = false; reset(S[slot()]); menuUI(); lineup(); view.top = false; spin = turn = 0; }
 
 // ---------- camera
 const view = { az: .6, el: .3, d: 14, ty: .3, top: false, zoom: 1, free: 0 }; let land = 0;
@@ -235,19 +240,19 @@ const fx = { k: 0, go: 0, x: 0, z: 0, az: 0, w: 1.5 };
 // frame a fight from the side, whichever side is nearer to where the player is looking from
 function frame(a, b, w) { fx.x = b.x * .6 + a.x * .4; fx.z = b.z * .6 + a.z * .4; const t = Math.atan2(b.x - a.x, b.z - a.z); let best = 9; for (const s of [1, -1]) { let d = (t + s * (PI / 2 - .12) - view.az) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; if (Math.abs(d) < Math.abs(best)) best = d; } fx.az = best; fx.w = w; fx.go = 1; }
  let camGo = 0; // fx leans the camera in on a capture
-function swing(t, ms = 900) { const id = ++camGo, a0 = view.az, e0 = view.el, z0 = view.zoom; let a1 = t > 0 ? 0 : PI, d = (a1 - a0) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; const e1 = view.top ? 1.5 : cam.aspect < .8 ? .8 : .74; return tween(ms, k => { if (id !== camGo) return; view.az = a0 + d * k; view.el = e0 + (e1 - e0) * k; view.zoom = z0 + (1 - z0) * k; }); }
+function swing(t, ms = 900) { const id = ++camGo, a0 = view.az, e0 = view.el, z0 = view.zoom; let a1 = t > 0 ? 0 : PI, d = (a1 - a0) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; const e1 = view.top ? 1.5 : cam.aspect < .8 ? .9 : .76; return tween(ms, k => { if (id !== camGo) return; view.az = a0 + d * k; view.el = e0 + (e1 - e0) * k; view.zoom = z0 + (1 - z0) * k; }); }
 function aim(dt, t) {
   const m = !$('menu').hidden, q = 1 - Math.exp(-dt * 3); hero.visible = m; ply.visible = marks.visible = !m;
   if (m) { if (!still && !ptr.size) spin += dt; view.az += ((Math.sin(spin * .32) * .42 + turn) - view.az) * q; view.el += (.2 - view.el) * q; }
   fx.k += ((fx.go ? 1 : 0) - fx.k) * (1 - Math.exp(-dt * (fx.go ? 5 : 3.2)));
-  const wide = cam.aspect >= 1.25 && innerWidth >= 900, tall = innerHeight - ($('sheet').offsetHeight || 0), k = fx.k, el = view.el - k * Math.max(0, view.el - .36), az = view.az + k * fx.az; lookEl = m ? 0 : el;
+  const wide = cam.aspect >= 1.25 && innerWidth >= 640, tall = innerHeight - ($('sheet').offsetHeight || 0), k = fx.k, el = view.el - k * Math.max(0, view.el - .36), az = view.az + k * fx.az; lookEl = m ? 0 : el;
   const v = Math.tan(cam.fov * PI / 360), fitH = wide ? innerHeight : tall, dm = Math.max(1.02 / v / (fitH * .76 / innerHeight), 1.6 / (v * cam.aspect) / (wide ? .62 : 1)) + .8;
   const d0 = view.base * view.zoom * (view.top ? .9 : 1), d = m ? dm : d0 + (Math.max(fx.w / (v * cam.aspect), 1.25 / v) - d0) * k, c = Math.cos(el), s = Math.sin(el);
   const sx = shake * (Math.random() - .5), sy = shake * (Math.random() - .5); shake *= Math.exp(-dt * 7);
   const tx = m ? 0 : fx.x * k, ty = m ? .72 : .1 + k * .4, tz = m ? 0 : fx.z * k;
   cam.position.set(tx + Math.sin(az) * c * d + sx, Math.max(.4, ty + s * d + sy), tz + Math.cos(az) * c * d); cam.up.set(0, 1, 0); cam.lookAt(tx + sx * .5, ty, tz);
   if (place && place.cut) { place.cut.value = m ? d * .55 : (d - 7 * c - 1.2) * (1 - k) + d * .5 * k; if (place.flames) for (const f of place.flames) if (f.isSprite) f.visible = f.position.x * Math.sin(view.az) * c + f.position.y * s + f.position.z * Math.cos(view.az) * c < 7 * c + 1.2; }
-  const w = innerWidth, h = innerHeight; if (m) wide ? cam.setViewOffset(w, h, 215, 0, w, h) : cam.setViewOffset(w, h, 0, (h - tall) / 2 - tall * .07, w, h); else cam.setViewOffset(w, h, 0, cam.aspect < .8 ? -h * .012 : h * .03, w, h);
+  const w = innerWidth, h = innerHeight; if (m) wide ? cam.setViewOffset(w, h, $('sheet').offsetWidth / 2, 0, w, h) : cam.setViewOffset(w, h, 0, (h - tall) / 2 - tall * .07, w, h); else cam.setViewOffset(w, h, 0, cam.aspect < .8 ? -h * .012 : h * .03, w, h);
 }
 let spin = 0, turn = 0;
 // the line-up shown behind the menu
@@ -272,7 +277,7 @@ function pick(x, y) {
   const own = s => s >= 0 && G.b[s] * G.t > 0, go = s => own(s) && legal.some(m => m.f === s), s = go(hs) ? hs : go(ps) ? ps : own(hs) ? hs : own(ps) ? ps : -1; // a tall piece in front never blocks one that can move
   if (sel >= 0 && P[sel]) key(P[sel], 200, {}); if (s < 0 || s === sel) { sel = -1; mark(); return; }
   if (!legal.some(m => m.f === s)) { sel = -1; mark(); Sound.no(); const o = P[s]; tween(300, (k, t) => { o.rotation.y = home(o.p) + Math.sin(t * PI * 4) * .22; }).then(() => { o.rotation.y = home(o.p); }); return say(G.inCheck() ? 'That piece can’t stop the check' : 'That piece can’t move yet'); }
-  sel = s; mark(); Sound.pick(); const o = P[s]; key(o, 220, Rig.ready(o)); say(`${nameOf(s, G.b[s])}, ${ROLE[G.b[s] * G.t]} · ${AM[G.b[s] * G.t]}`);
+  sel = s; mark(); buzz(8); Sound.pick(); const o = P[s]; key(o, 220, Rig.ready(o)); say(`${nameOf(s, G.b[s])}, ${ROLE[G.b[s] * G.t]} · ${AM[G.b[s] * G.t]}`);
 }
 function promote(ms) { const w = G.t; $('pc').innerHTML = [5, 4, 3, 2].map(p => `<button data-p="${p}"><img alt="" src="${thumb(cfg.set, p * w)}">${NAMES[cfg.set][p]}</button>`).join(''); $('pro').hidden = false; $('pc').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('pro').hidden = true; play(ms.find(m => m.pr === +b.dataset.p)); }; }
 
@@ -286,33 +291,33 @@ function thumb(id, p, v, bust) {
 
 // ---------- menus
 function menuUI() {
-  $('sets').innerHTML = SETS.map(s => `<button data-v="${s.id}" aria-pressed="${s.id === cfg.set}"><img alt="" src="${thumb(s.id, 1)}"><b>${s.name}</b></button>`).join('');
+  $('sets').innerHTML = SETS.map(s => `<button data-v="${s.id}" aria-pressed="${s.id === cfg.set}"><img alt="" src="${thumb(s.id, 6, 0, 1)}"><b>${s.name}</b></button>`).join('');
   $('bds').innerHTML = BOARDS.map(b => `<button data-v="${b.id}" aria-pressed="${b.id === cfg.board}"><span style="border-color:${b.frame};background:repeating-conic-gradient(${b.dark} 0 25%,${b.light} 0 50%) 0 0/20px 20px"></span>${b.name}</button>`).join('');
-  for (const [i, v] of [['opp', cfg.level], ['side', cfg.side]]) for (const b of $(i).children) b.setAttribute('aria-pressed', +b.dataset.v === v); $('side').hidden = !cfg.level; $('how').hidden = !!cfg.level; for (const b of $('how').children) b.setAttribute('aria-pressed', !!+b.dataset.v === !!cfg.link); $('lvT').textContent = cfg.level ? LEVELS[cfg.level].about : cfg.link ? 'Make a move, send the link, and your friend answers from their own phone.' : 'Take turns on one screen.'; $('cont').hidden = !saved.length;
+  for (const [i, v] of [['opp', cfg.level], ['side', cfg.side]]) for (const b of $(i).children) b.setAttribute('aria-pressed', +b.dataset.v === v); $('opp').hidden = $('side').hidden = !cfg.level; $('how').hidden = !!cfg.level; for (const b of $('how').children) b.setAttribute('aria-pressed', !!+b.dataset.v === !!cfg.link); $('lvT').textContent = cfg.level ? LEVELS[cfg.level].about : cfg.link ? 'Make a move, send the link, and your friend answers from their own phone.' : 'Take turns on one screen.'; $('cont').hidden = !S[slot()].length;
 }
 const pickIn = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { f(b.dataset.v); save(); menuUI(); } });
-pickIn('sets', v => { cfg.set = v; sync(); lineup(); Sound.start(); Sound.pick(); }); pickIn('bds', v => { cfg.board = v; setBoard(v); Sound.start(); Sound.pick(); }); pickIn('opp', v => { cfg.level = +v; }); pickIn('side', v => { cfg.side = +v; }); pickIn('how', v => { cfg.link = !!+v; });
+pickIn('sets', v => { cfg.set = v; sync(); lineup(); Sound.start(); Sound.pick(); }); pickIn('bds', v => { cfg.board = v; setBoard(v); Sound.start(); Sound.pick(); }); pickIn('opp', v => { cfg.level = cfg.lv = +v; }); pickIn('side', v => { cfg.side = +v; }); pickIn('how', v => { cfg.link = !!+v; });
 $('wB').onclick = () => { paused = true; watchTo(hist.length - 1); }; $('wP').onclick = () => { paused = !paused; if (!paused && !busy && !over) watchNext(); else if (!paused && over) watchTo(0); hud(); }; $('wF').onclick = () => { paused = true; watchTo(busy && tw.size ? hist.length : hist.length, true); }; $('wS').onclick = () => { rate = SPEED[(SPEED.indexOf(rate) + 1) % SPEED.length]; hud(); }; $('wM').onclick = () => $('bM').onclick();
-const tab = v => { $('playP').hidden = v; $('watchP').hidden = !v; $('goR').hidden = v; $('tabP').setAttribute('aria-selected', !v); $('tabW').setAttribute('aria-selected', !!v); }; $('tabP').onclick = () => tab(0); $('tabW').onclick = () => tab(1);
+const tab = v => { $('playP').hidden = v === 1; $('watchP').hidden = v !== 1; $('goR').hidden = v === 1; if (v !== 1) cfg.level = v ? 0 : cfg.lv; $('tabP').setAttribute('aria-selected', !v); $('tabF').setAttribute('aria-selected', v === 2); $('tabW').setAttribute('aria-selected', v === 1); menuUI(); }; $('tabP').onclick = () => tab(0); $('tabF').onclick = () => tab(2); $('tabW').onclick = () => tab(1);
 $('watchP').innerHTML = GAMES.map(g => `<button data-g="${g.id}"><b>${g.title}</b><span>${g.w} v ${g.b} · ${g.place}</span><small>${g.about}</small></button>`).join(''); $('watchP').onclick = e => { const b = e.target.closest('button'); if (b) beginWatch(b.dataset.g); };
-$('start').onclick = () => begin(); $('cont').onclick = () => begin(saved); $('bU').onclick = undo; $('bM').onclick = () => { tog(); $('opt').hidden = false; }; $('oR').onclick = () => { $('opt').hidden = true; }; $('oN').onclick = () => { const w = watch; toMenu(); tab(w ? 1 : 0); }; $('eM').onclick = $('oN').onclick; $('eN').onclick = () => watch ? beginWatch(watch.g.id) : begin(); $('eB').onclick = () => { $('end').hidden = true; };
+$('start').onclick = () => begin(); $('cont').onclick = () => begin(S[slot()]); $('bU').onclick = undo; $('bM').onclick = () => { tog(); $('oT').textContent = watch ? 'Watching' : 'Paused'; $('oX').hidden = !!watch || !hist.length; $('oN').hidden = false; $('oR').textContent = watch ? 'Back to the game' : 'Keep playing'; $('opt').hidden = false; }; $('gear').onclick = () => { tog(); $('oT').textContent = 'Settings'; $('oX').hidden = $('oN').hidden = true; $('oR').textContent = 'Done'; $('opt').hidden = false; }; $('oX').onclick = () => { $('opt').hidden = true; begin(); }; $('oR').onclick = () => { $('opt').hidden = true; }; $('oN').onclick = () => { const w = watch; toMenu(); tab(w ? 1 : cfg.level ? 0 : 2); }; $('eM').onclick = $('oN').onclick; $('eN').onclick = () => watch ? beginWatch(watch.g.id) : begin(); $('eB').onclick = () => { $('end').hidden = true; };
 $('bV').onclick = () => { view.top = !view.top; hud(); view.zoom = 1; fit(); swing(front()); };
 const snd = () => { Sound.start(); Sound.set(cfg.sound, cfg.music); save(); hud(); }; $('bS').onclick = () => { cfg.sound = !cfg.sound; snd(); };
-const tog = () => { for (const [i, k] of [['tS', 'sound'], ['tM', 'music'], ['tG', 'geez'], ['tF', 'flip'], ['tC', 'cine'], ['tB', 'marks']]) $(i).setAttribute('aria-pressed', !!cfg[k]); $('tF').hidden = !!cfg.level || cfg.link; };
-for (const [i, k] of [['tS', 'sound'], ['tM', 'music'], ['tG', 'geez'], ['tF', 'flip'], ['tC', 'cine'], ['tB', 'marks']]) $(i).onclick = () => { cfg[k] = !cfg[k]; if (k === 'geez') { paintTop(); } if (k === 'flip' && cfg.flip) swing(front()); tog(); snd(); };
+const tog = () => { for (const [i, k] of [['tS', 'sound'], ['tM', 'music'], ['tV', 'buzz'], ['tG', 'geez'], ['tF', 'flip'], ['tC', 'cine'], ['tB', 'marks']]) $(i).setAttribute('aria-pressed', !!cfg[k]); $('tF').hidden = !!cfg.level || cfg.link; };
+for (const [i, k] of [['tS', 'sound'], ['tM', 'music'], ['tV', 'buzz'], ['tG', 'geez'], ['tF', 'flip'], ['tC', 'cine'], ['tB', 'marks']]) $(i).onclick = () => { cfg[k] = !cfg[k]; if (k === 'geez') { paintTop(); } if (k === 'flip' && cfg.flip) swing(front()); tog(); snd(); };
 
 // ---------- a friend by link: the whole game travels in the address, so no server or account is needed
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', i64 = s => (s >> 4) * 8 + (s & 7), s88 = i => (i >> 3) * 16 + (i & 7);
 const pack = ms => ms.map(m => B64[i64(m.f)] + B64[i64(m.to)] + (m.pr ? '~' + m.pr : '')).join('');
 function unpack(str) { if (!/^(?:[\w-]{2}(?:~[2-5])?){1,400}$/.test(str)) return null; const c = new Chess(), out = []; for (const [, a, b, p] of str.matchAll(/([\w-])([\w-])(?:~([2-5]))?/g)) { const f = s88(B64.indexOf(a)), to = s88(B64.indexOf(b)), m = c.moves().find(x => x.f === f && x.to === to && (x.pr || 0) === (+p || 0)); if (!m) return null; c.make(m); out.push([m.f, m.to, m.pr]); } return out; }
-const linkUrl = () => location.origin + location.pathname + '#m=' + pack(hist);
+const native = self.NegusApp, linkUrl = () => (native ? 'https://negus-chess.vercel.app/' : location.origin + location.pathname) + '#m=' + pack(hist);
 let arriving = false;
-function askSend() { const done = !!result(); $('nT').textContent = done ? 'Send the last move' : 'Send your move'; $('nP').textContent = done ? 'Your friend sees how the game ended when they open the link.' : 'Your friend opens the link, plays, and sends one back to you.'; $('nC').textContent = 'Copy the link'; $('nS').hidden = !navigator.share; $('nU').hidden = done; $('snd').hidden = false; }
+function askSend() { const done = !!result(); $('nT').textContent = done ? 'Send the last move' : 'Send your move'; $('nP').textContent = done ? 'Your friend sees how the game ended when they open the link.' : 'Your friend opens the link, plays, and sends one back to you.'; $('nC').textContent = 'Copy the link'; $('nS').hidden = !navigator.share && !native; $('nU').hidden = done; $('snd').hidden = false; }
 async function copyLink() { const u = linkUrl(); let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) { const t = document.createElement('textarea'); t.value = u; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} t.remove(); } if (ok) $('nC').textContent = 'Copied. Paste it to your friend'; else prompt('Copy this link', u); }
 $('nC').onclick = copyLink; $('nB').onclick = () => { $('snd').hidden = true; }; $('nU').onclick = undo;
-$('nS').onclick = async () => { try { await navigator.share({ title: 'Negus Chess', text: over ? 'Our chess game is over. See how it ended:' : 'Your move in our chess game:', url: linkUrl() }); } catch (e) { if (e.name !== 'AbortError') copyLink(); } };
+$('nS').onclick = async () => { const text = over ? 'Our chess game is over. See how it ended:' : 'Your move in our chess game:'; if (native) return native.share(text + ' ' + linkUrl()); try { await navigator.share({ title: 'Negus Chess', text, url: linkUrl() }); } catch (e) { if (e.name !== 'AbortError') copyLink(); } };
 function openLink(h) {
-  const ms = h.startsWith('m=') && unpack(h.slice(2)); if (!ms) { if (h.startsWith('m=')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} toMenu(); tab(0); $('lvT').textContent = 'That game link is incomplete. Ask your friend to send it again.'; } return false; }
+  const ms = h.startsWith('m=') && unpack(h.slice(2)); if (!ms) { if (h.startsWith('m=')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} cfg.link = true; toMenu(); tab(2); $('lvT').textContent = 'That game link is incomplete. Ask your friend to send it again.'; } return false; }
   cfg.level = 0; cfg.link = true; cfg.me = ms.length & 1 ? -1 : 1; const [f, to, p] = ms[ms.length - 1]; view.top = false; $('opt').hidden = $('pro').hidden = true; arriving = true; begin(ms.slice(0, -1), true); arriving = false; say('Your friend moved'); const g = gen;
   tween(1700, () => {}).then(() => { if (g === gen) play(G.moves().find(x => x.f === f && x.to === to && x.pr === p)); }); return true;
 }
@@ -344,14 +349,16 @@ function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (now - t0) / 1000), lively = tw.size || shards.visible || ptr.size || !$('menu').hidden || shake > .004; if (!lively && now - t0 < (pr > 1.3 ? 28 : 40)) return; const raw = now - t0; t0 = now; draw(dt, now / 1000);
   if (lively && raw < 400) { slow += raw; if (++cnt === 50) { if (slow / 50 > 30 && pr > .9) { pr = Math.max(.85, pr * .78); R.setPixelRatio(pr); size(); if (pr < 1.2) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } shadows(); } } slow = cnt = 0; } }
 }
-addEventListener('resize', size); addEventListener('hashchange', () => { const h = location.hash.slice(1); if (openLink(h)) return; if (GAMES.some(g => g.id === h) && (!watch || watch.g.id !== h)) beginWatch(h); }); document.addEventListener('visibilitychange', () => { t0 = performance.now(); });
+addEventListener('resize', size); addEventListener('hashchange', () => { const h = location.hash.slice(1); if (openLink(h)) return; if (GAMES.some(g => g.id === h) && (!watch || watch.g.id !== h)) beginWatch(h); }); document.addEventListener('visibilitychange', () => { t0 = performance.now(); Sound.rest(document.hidden); });
+// the phone's back button: close what is open, then pause, then the menu; false means leave the app
+self.goBack = () => { for (const i of ['pro', 'snd', 'opt', 'end']) if (!$(i).hidden) { $(i).hidden = true; return true; } if (!$('hud').hidden) { $('bM').onclick(); return true; } if ($('tabP').getAttribute('aria-selected') !== 'true') { tab(0); return true; } return false; };
 
 async function boot(d) {
   const h = load(d && d.cfg ? d : null); const bar = q => { $('lb').style.width = q * 100 + '%'; };
   try { await Promise.race([Promise.all(['700 40px "Noto Serif Ethiopic"', '900 40px "Noto Serif Ethiopic"'].map(f => document.fonts.load(f, 'ሀ፩a1'))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   let n = 0; const todo = []; for (const s of [...SETS].sort((a, b) => (b.id === cfg.set) - (a.id === cfg.set))) for (const k in s.make) todo.push([s.id, k]);
   for (const [i, p] of todo) { rawMesh(i, p); bar(++n / todo.length); await tick(); }
-  size(); setBoard(cfg.board); Sound.set(cfg.sound, cfg.music); bar(1); await tick(); reset(saved); menuUI(); hud(); $('menu').hidden = false; lineup(); view.az = 0; view.el = .2; const hs = location.hash.slice(1); if (openLink(hs)) ; else if (GAMES.some(g => g.id === hs)) beginWatch(hs); else if (h && h.playing && saved.length) begin(saved);
+  size(); setBoard(cfg.board); Sound.set(cfg.sound, cfg.music); bar(1); await tick(); reset(S[slot()]); tab(cfg.level ? 0 : 2); hud(); $('menu').hidden = false; lineup(); view.az = 0; view.el = .2; const hs = location.hash.slice(1); if (openLink(hs)) ; else if (GAMES.some(g => g.id === hs)) beginWatch(hs); else if (h && h.playing && S[slot()].length) begin(S[slot()]);
   t0 = performance.now(); requestAnimationFrame(loop); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 550);
 }
 self.__cam = cam; self.__t = { R, scene, travel, key, fight, get P() { return P; }, lineup, fx, G, step: dt => { runTweens(dt); stepShards(dt); stepParts(dt); aim(dt, 0); cam.updateMatrixWorld(); }, cfg, view, draw, play, setBoard, sync, get busy() { return busy; }, get over() { return over; }, get tw() { return tw; } }; // handles used for testing

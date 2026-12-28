@@ -71,7 +71,7 @@
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new T.Float32BufferAttribute(col, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(pos.filter((_, i) => i % 3 !== 1).map(q => q * .11), 2)); G.setIndex(idx); G.computeVertexNormals(); const gm = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: grain(B.id) })); gm.receiveShadow = true; grp.add(gm);
     const box = (x, y, z, w, h, d, t, ry = 0) => s.add(new T.BoxGeometry(w, h, d), t, [x, y + h / 2, z], [0, ry, 0]);
     if (B.id === 'lalibela') {
-      Object.assign(pal, { a: '#a5614a', b: '#83432f', w: '#1f0d0a', r: '#bd7d61', t: '#3d6b3c', k: '#5b3a24' });
+      Object.assign(pal, { a: '#a5614a', b: '#83432f', w: '#1f0d0a', r: '#bd7d61', t: '#4c6a35', k: '#5b3a24' });
       for (const q of [-1, 1]) { const z = q * 12.6, y = GY - .1; // cross-shaped church carved from rock
         for (const [w, d] of [[6.4, 2.4], [2.4, 6.4]]) { box(0, y, z, w + .7, .5, d + .7, 'b'); box(0, y + .5, z, w, 4.2, d, 'a'); for (const h of [1.6, 3]) box(0, y + h, z, w + .16, .14, d + .16, 'r'); box(0, y + 4.55, z, w + .24, .24, d + .24, 'r'); }
         for (const k of [1, .72, .44]) for (const [w, d] of [[6, 2], [2, 6]]) box(0, y + 4.79, z, w * k, .14 + (1 - k) * .5, d * k + (k < 1 ? -.1 : 0), k === .72 ? 'b' : 'r');
@@ -105,7 +105,8 @@
       grp.flames = []; for (const x of [-6.1, 6.1]) for (const z of [-6.1, 6.1]) { s.add(new T.CylinderGeometry(.09, .14, 2.1, 10), 'k', [x, GY + 1.05, z]).add(new T.CylinderGeometry(.34, .16, .3, 14), 'c', [x, GY + 2.2, z]); const p = new T.Sprite(new T.SpriteMaterial({ map: ft, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); p.position.set(x, GY + 2.65, z); p.scale.set(1.7, 2, 1); grp.add(p); grp.flames.push(p); }
       for (const z of [-7, 7]) { const l = new T.PointLight('#ff9a3c', .55, 22, 1.6); l.position.set(0, 3.4, z); grp.add(l); grp.flames.push(l); }
     }
-    function tree(x, z, k) { const y = gy(x, z); s.add(new T.CylinderGeometry(.1 * k, .16 * k, 1.2 * k, 6), 'k', [x, y + .6 * k, z]); for (let i = 0; i < 3; i++) s.add(new T.ConeGeometry((.95 - i * .24) * k, 1.4 * k, 9), 't', [x, y + (1.5 + i * .75) * k, z], [0, i, 0]); }
+    // acacia: a leaning trunk under flat, layered crowns
+    function tree(x, z, k) { const y = gy(x, z), h = 1.7 * k; s.add(new T.CylinderGeometry(.06 * k, .15 * k, h, 6), 'k', [x, y + h / 2, z], [0, 0, .08]); for (const [dx, dy, dz, q] of [[0, .1, 0, 1.15], [.75, -.22, .2, .75], [-.7, -.12, -.3, .8], [.1, .34, .15, .7]]) s.add(new T.IcosahedronGeometry(q * k, 1), 't', [x + dx * k, y + h + dy * k, z + dz * k], [0, x + dx, 0], [1, .3, 1]); }
     // tall scenery between the camera and the board melts away, so it never hides the game
     const cut = grp.cut = { value: 0 }, tall = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
     tall.onBeforeCompile = q => { q.uniforms.uCut = cut; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vViewPosition.z<uCut+fract(52.98*fract(.0671*floor(gl_FragCoord.x)+.00584*floor(gl_FragCoord.y))))discard;'); };
