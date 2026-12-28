@@ -396,7 +396,7 @@ self.goBack = () => { if (!$('inv').hidden) { $('iX').onclick(); return true; } 
 
 async function boot(d) {
   const h = load(d && d.cfg ? d : null); const bar = q => { $('lb').style.width = q * 100 + '%'; };
-  try { await Promise.race([Promise.all(['700 40px "Noto Serif Ethiopic"', '900 40px "Noto Serif Ethiopic"'].map(f => document.fonts.load(f, 'ሀ፩a1'))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  let fonts; try { fonts = Promise.race([Promise.all(['700 40px "Noto Serif Ethiopic"', '900 40px "Noto Serif Ethiopic"'].map(f => document.fonts.load(f, 'ሀ፩a1'))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); } catch (e) {}
   // the chosen army first; the others are shaped while the menu is already open
   const jobs = id => Object.keys(SETS.find(s => s.id === id).make).map(k => [id, k]), todo = jobs(cfg.set), first = todo.length; let n = 0; for (const s of SETS) if (s.id !== cfg.set) todo.push(...jobs(s.id));
   await new Promise(open => { const step = () => { bar(++n / first); if (n >= first) open(); }, left = new Set(todo.slice(0, first).map(j => j.join())), mark = j => { if (left.delete(j.join())) step(); };
@@ -406,7 +406,7 @@ async function boot(d) {
     // this page lends a hand too, one figure at a time, so the bar keeps moving
     (async () => { for (;;) { await tick(); let i = todo.length - 1; while (i >= 0 && !left.has(todo[i].join())) i--; if (i < 0) return; const j = todo.splice(i, 1)[0]; rawMesh(...j); mark(j); } })();
     for (let i = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i > 0; i--) hire(); });
-  size(); setBoard(cfg.board); Sound.set(cfg.sound, cfg.music); bar(1); await tick(); reset(S[slot()]); tab(cfg.level ? 0 : 2); hud(); $('menu').hidden = false; lineup(); view.az = 0; view.el = .2; const hs = location.hash.slice(1); if (openLink(hs)) ; else if (GAMES.some(g => g.id === hs)) beginWatch(hs); else if (h && h.playing && S[slot()].length) begin(S[slot()]); else if (cfg.room && Date.now() - (cfg.room.t || 0) < 36e5) { cfg.link = true; tab(2); Net.resume(); }
+  await fonts; size(); setBoard(cfg.board); Sound.set(cfg.sound, cfg.music); bar(1); await tick(); reset(S[slot()]); tab(cfg.level ? 0 : 2); hud(); $('menu').hidden = false; lineup(); view.az = 0; view.el = .2; const hs = location.hash.slice(1); if (openLink(hs)) ; else if (GAMES.some(g => g.id === hs)) beginWatch(hs); else if (h && h.playing && S[slot()].length) begin(S[slot()]); else if (cfg.room && Date.now() - (cfg.room.t || 0) < 36e5) { cfg.link = true; tab(2); Net.resume(); }
   t0 = performance.now(); requestAnimationFrame(loop); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 550);
 }
 self.__cam = cam; self.__t = { R, scene, travel, key, fight, get P() { return P; }, lineup, fx, G, step: dt => { runTweens(dt); stepShards(dt); stepParts(dt); aim(dt, 0); cam.updateMatrixWorld(); }, cfg, view, draw, play, setBoard, sync, get busy() { return busy; }, get over() { return over; }, get tw() { return tw; } }; // handles used for testing
